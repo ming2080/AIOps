@@ -165,6 +165,11 @@ const SINGLE_DATASETS: Record<string, SingleMetricDataset> = {
   },
 };
 
+// 告警记录分页：总记录数与每页条数固定，总页数由二者推导（140 条 / 10 条每页 = 14 页）
+const ALERT_PAGE_SIZE = 10;
+const ALERT_TOTAL_RECORDS = 140;
+const ALERT_TOTAL_PAGES = Math.ceil(ALERT_TOTAL_RECORDS / ALERT_PAGE_SIZE);
+
 export const SingleMetricReportView: React.FC = () => {
   // Top filter form states
   const [selectedMetric, setSelectedMetric] = useState<string>('主机cpu利用率');
@@ -593,7 +598,7 @@ export const SingleMetricReportView: React.FC = () => {
 
         {/* Bottom Pagination Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 border-t border-slate-800/80 pt-3">
-          <div>共140条记录 第1/80页</div>
+          <div>共{ALERT_TOTAL_RECORDS}条记录 第1/{ALERT_TOTAL_PAGES}页</div>
           <div className="flex items-center gap-1 font-mono">
             <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&lt;</button>
             <button className="px-2.5 py-1 bg-sky-500 text-white font-bold rounded">1</button>
