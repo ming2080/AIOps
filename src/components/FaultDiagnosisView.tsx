@@ -3008,10 +3008,9 @@ export const FaultDiagnosisView: React.FC<FaultDiagnosisProps> = ({
             </table>
           </div>
 
-          {/* 分页 (对齐原型文案) */}
-          {/* 第1/14页 | 10条/页 | 跳至 [ ] 页 | 共140条记录 */}
+          {/* 分页：总记录数与总页数由告警管理列表推导（10 条/页） */}
           <div className="flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-3 font-mono">
-            <span>共140条记录 第1/14页</span>
+            <span>共{sortedAlarmMgmtList.length}条记录 第1/{Math.max(1, Math.ceil(sortedAlarmMgmtList.length / 10))}页</span>
             <div className="flex items-center gap-2">
               <span className="px-2 py-1 bg-slate-800 rounded">10条/页</span>
               <button className="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300">
@@ -3890,9 +3889,9 @@ export const FaultDiagnosisView: React.FC<FaultDiagnosisProps> = ({
                 </table>
               </div>
 
-              {/* 分页条 (对齐截图1底部) */}
+              {/* 分页条：总记录数与总页数由溯源告警列表推导（10 条/页） */}
               <div className="flex flex-col sm:flex-row justify-between items-center text-xs text-slate-400 font-mono gap-2 pt-1">
-                <span>共140条记录 第1/14页</span>
+                <span>共{traceAlarmList.length}条记录 第1/{Math.max(1, Math.ceil(traceAlarmList.length / 10))}页</span>
                 <div className="flex items-center gap-1.5">
                   <button className="px-2 py-0.5 bg-slate-800 text-slate-400 rounded hover:bg-slate-700">
                     &lt;

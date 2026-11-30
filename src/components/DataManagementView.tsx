@@ -158,6 +158,16 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
     },
   ]);
 
+  // 探索任务统计：任务总数、已完成/执行中任务数与样本总数均由任务列表推导
+  const exploreTaskTotal = exploreTaskList.length;
+  const exploreTaskDoneCount = exploreTaskList.filter((t) => t.status === '已完成').length;
+  const exploreTaskRunningCount = exploreTaskList.filter((t) => t.status === '执行中').length;
+  const exploreSampleTotal = exploreTaskList.reduce((sum, t) => sum + t.sampleCount, 0);
+
+  // 重大活动分页：总记录数与总页数由活动列表推导（10 条/页）
+  const EVENT_PAGE_SIZE = 10;
+  const eventTotalPages = Math.max(1, Math.ceil(eventList.length / EVENT_PAGE_SIZE));
+
   // 新增日期模态框
   const [isNewDateModalOpen, setIsNewDateModalOpen] = useState(false);
   const [newDateName, setNewDateName] = useState('');
@@ -303,6 +313,14 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
               </tbody>
             </table>
           </div>
+
+          {/* 探索任务统计：均由任务列表推导 */}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-slate-400 font-mono border-t border-slate-800/80 pt-3">
+            <span>任务总数 <strong className="text-slate-100">{exploreTaskTotal}</strong></span>
+            <span>已完成 <strong className="text-emerald-400">{exploreTaskDoneCount}</strong></span>
+            <span>执行中 <strong className="text-amber-300">{exploreTaskRunningCount}</strong></span>
+            <span>样本总数 <strong className="text-cyan-300">{exploreSampleTotal.toLocaleString()}</strong></span>
+          </div>
         </div>
       )}
 
@@ -429,10 +447,9 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
             </table>
           </div>
 
-          {/* 分页 (完全对齐原型文案) */}
-          {/* 第1/80页 | 10条/页 | 跳至 [ ] 页 | 共140条记录 */}
+          {/* 分页：总记录数与总页数由活动列表推导（10 条/页） */}
           <div className="flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-3 font-mono">
-            <span>共140条记录 第1/80页</span>
+            <span>共{eventList.length}条记录 第1/{eventTotalPages}页</span>
             <div className="flex items-center gap-2">
               <span className="px-2 py-1 bg-slate-800 rounded">10条/页</span>
               <button className="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300">

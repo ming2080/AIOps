@@ -365,6 +365,13 @@ export const AIModelingManagementView: React.FC<AIModelingManagementViewProps> =
   const [rightSearchQuery, setRightSearchQuery] = useState('');
   const [selectedDeviceIds, setSelectedDeviceIds] = useState<string[]>(['d2', 'd5', 'd6']);
 
+  // 右侧设备列表：按序列号/设备名称筛选后的结果，分页脚注由其推导（10 条/页）
+  const filteredRightDeviceList = MOCK_DEVICE_LIST.filter(
+    (d) => rightSearchQuery === '' || d.sn.includes(rightSearchQuery) || d.name.includes(rightSearchQuery),
+  );
+  const RIGHT_DEVICE_PAGE_SIZE = 10;
+  const rightDeviceTotalPages = Math.max(1, Math.ceil(filteredRightDeviceList.length / RIGHT_DEVICE_PAGE_SIZE));
+
   const [selectedExploreTags, setSelectedExploreTags] = useState([
     { id: 'tag1', metric: 'cpu_usage_percent', count: '3项对象数据' },
     { id: 'tag2', metric: 'if_errorPacketIn_count', count: '5项对象数据' },
@@ -2583,8 +2590,7 @@ export const AIModelingManagementView: React.FC<AIModelingManagementViewProps> =
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/60 font-mono">
-                          {MOCK_DEVICE_LIST
-                            .filter(d => rightSearchQuery === '' || d.sn.includes(rightSearchQuery) || d.name.includes(rightSearchQuery))
+                          {filteredRightDeviceList
                             .map((dev) => {
                               const isChecked = selectedDeviceIds.includes(dev.id);
                               return (
@@ -2625,7 +2631,7 @@ export const AIModelingManagementView: React.FC<AIModelingManagementViewProps> =
                     </button>
 
                     <div className="flex items-center gap-1.5 text-[11px]">
-                      <span>共140条记录 第1/80页</span>
+                      <span>共{filteredRightDeviceList.length}条记录 第1/{rightDeviceTotalPages}页</span>
                       <button className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white">&lt;</button>
                       <button className="px-2.5 py-0.5 rounded bg-sky-600 text-white font-bold">1</button>
                       <button className="px-2.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300">2</button>
