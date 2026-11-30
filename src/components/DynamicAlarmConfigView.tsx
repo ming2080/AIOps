@@ -39,6 +39,12 @@ interface AlarmConfigItem {
   isEnabled: boolean;
 }
 
+// 配置分页：总记录数与每页条数固定，总页数由二者推导（140 条 / 10 条每页 = 14 页），页码按钮取前 5 页
+const CONFIG_TOTAL_RECORDS = 140;
+const CONFIG_PAGE_SIZE = 10;
+const CONFIG_TOTAL_PAGES = Math.ceil(CONFIG_TOTAL_RECORDS / CONFIG_PAGE_SIZE);
+const CONFIG_VISIBLE_PAGES = Array.from({ length: Math.min(5, CONFIG_TOTAL_PAGES) }, (_, i) => i + 1);
+
 const ALARM_CONFIG_DATASET: AlarmConfigItem[] = [
   {
     id: 1,
@@ -775,26 +781,23 @@ export const DynamicAlarmConfigView: React.FC = () => {
             </button>
 
             <div className="flex items-center gap-3 text-xs text-slate-400 font-mono">
-              <span>共 140 条记录 第 1/80 页</span>
+              <span>共 {CONFIG_TOTAL_RECORDS} 条记录 第 1/{CONFIG_TOTAL_PAGES} 页</span>
               <div className="flex items-center gap-1">
                 <button className="w-7 h-7 flex items-center justify-center rounded border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
                   &lt;
                 </button>
-                <button className="w-7 h-7 flex items-center justify-center rounded bg-sky-500 text-white font-bold">
-                  1
-                </button>
-                <button className="w-7 h-7 flex items-center justify-center rounded border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
-                  2
-                </button>
-                <button className="w-7 h-7 flex items-center justify-center rounded border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
-                  3
-                </button>
-                <button className="w-7 h-7 flex items-center justify-center rounded border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
-                  4
-                </button>
-                <button className="w-7 h-7 flex items-center justify-center rounded border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
-                  5
-                </button>
+                {CONFIG_VISIBLE_PAGES.map((page) => (
+                  <button
+                    key={page}
+                    className={`w-7 h-7 flex items-center justify-center rounded ${
+                      page === 1
+                        ? 'bg-sky-500 text-white font-bold'
+                        : 'border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ))}
                 <button className="w-7 h-7 flex items-center justify-center rounded border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
                   &gt;
                 </button>

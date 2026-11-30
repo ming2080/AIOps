@@ -105,6 +105,28 @@ const ALERT_PAGE_SIZE = 10;
 const ALERT_TOTAL_RECORDS = 140;
 const ALERT_TOTAL_PAGES = Math.ceil(ALERT_TOTAL_RECORDS / ALERT_PAGE_SIZE);
 
+// 近30日每日告警统计：每日告警数与异常数（横轴 10.1–10.16），告警总数由每日数据求和推导，图表标注取末日数据
+const DAILY_ALERT_STATS: { date: string; alerts: number; anomalies: number }[] = [
+  { date: '10.1', alerts: 7, anomalies: 3 },
+  { date: '10.2', alerts: 9, anomalies: 5 },
+  { date: '10.3', alerts: 6, anomalies: 2 },
+  { date: '10.4', alerts: 10, anomalies: 4 },
+  { date: '10.5', alerts: 8, anomalies: 6 },
+  { date: '10.6', alerts: 9, anomalies: 3 },
+  { date: '10.7', alerts: 7, anomalies: 5 },
+  { date: '10.8', alerts: 9, anomalies: 2 },
+  { date: '10.9', alerts: 10, anomalies: 4 },
+  { date: '10.10', alerts: 8, anomalies: 3 },
+  { date: '10.11', alerts: 10, anomalies: 6 },
+  { date: '10.12', alerts: 6, anomalies: 2 },
+  { date: '10.13', alerts: 9, anomalies: 5 },
+  { date: '10.14', alerts: 8, anomalies: 3 },
+  { date: '10.15', alerts: 6, anomalies: 4 },
+  { date: '10.16', alerts: 2, anomalies: 4 },
+];
+const TOTAL_ALERTS = DAILY_ALERT_STATS.reduce((sum, d) => sum + d.alerts, 0);
+const LATEST_DAY_STATS = DAILY_ALERT_STATS[DAILY_ALERT_STATS.length - 1];
+
 export const DynamicThresholdReportView: React.FC = () => {
   // Top filter states
   const [metric, setMetric] = useState('主机cpu利用率');
@@ -251,7 +273,7 @@ export const DynamicThresholdReportView: React.FC = () => {
             <div className="text-sm font-bold text-slate-200">CPU利用率</div>
             <div className="flex items-baseline gap-3 pt-2">
               <span className="text-slate-400 text-xs">告警总数:</span>
-              <span className="text-3xl font-bold font-mono text-rose-500">124</span>
+              <span className="text-3xl font-bold font-mono text-rose-500">{TOTAL_ALERTS}</span>
             </div>
           </div>
 
@@ -315,17 +337,17 @@ export const DynamicThresholdReportView: React.FC = () => {
 
               {/* Point callouts */}
               <div className="absolute top-2 right-44 text-[10px] bg-slate-950/80 border border-slate-800 px-2 py-0.5 rounded text-amber-300 font-mono">
-                异常数: 4
+                异常数: {LATEST_DAY_STATS.anomalies}
               </div>
               <div className="absolute bottom-6 right-44 text-[10px] bg-slate-950/80 border border-slate-800 px-2 py-0.5 rounded text-rose-300 font-mono">
-                告警数: 2
+                告警数: {LATEST_DAY_STATS.alerts}
               </div>
             </div>
 
             {/* X-Axis dates (2026 Recent) */}
             <div className="flex justify-between text-[10px] text-slate-500 font-mono pt-0.5">
-              {['10.1', '10.2', '10.3', '10.4', '10.5', '10.6', '10.7', '10.8', '10.9', '10.10', '10.11', '10.12', '10.13', '10.14', '10.15', '10.16'].map((d) => (
-                <span key={d}>{d}</span>
+              {DAILY_ALERT_STATS.map((d) => (
+                <span key={d.date}>{d.date}</span>
               ))}
             </div>
           </div>
