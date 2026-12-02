@@ -155,10 +155,8 @@ const MULTI_DATASETS: Record<string, DatasetCombo> = {
   },
 };
 
-// 告警记录分页：总记录数与每页条数固定，总页数由二者推导（140 条 / 10 条每页 = 14 页）
+// 告警记录分页：总记录数由当前组合数据集的告警列表推导，总页数由总记录数与每页条数推导（10 条/页）
 const ALERT_PAGE_SIZE = 10;
-const ALERT_TOTAL_RECORDS = 140;
-const ALERT_TOTAL_PAGES = Math.ceil(ALERT_TOTAL_RECORDS / ALERT_PAGE_SIZE);
 
 export const MultiMetricReportView: React.FC = () => {
   // Filter form state
@@ -571,7 +569,7 @@ export const MultiMetricReportView: React.FC = () => {
 
         {/* Bottom Pagination Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 border-t border-slate-800/80 pt-3">
-          <div>共{ALERT_TOTAL_RECORDS}条记录 第1/{ALERT_TOTAL_PAGES}页</div>
+          <div>共{currentDataset.alerts.length}条记录 第1/{Math.max(1, Math.ceil(currentDataset.alerts.length / ALERT_PAGE_SIZE))}页</div>
           <div className="flex items-center gap-1 font-mono">
             <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&lt;</button>
             <button className="px-2.5 py-1 bg-sky-500 text-white font-bold rounded">1</button>

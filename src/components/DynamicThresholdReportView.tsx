@@ -100,9 +100,9 @@ const INITIAL_ALERTS: AlertRecord[] = [
   },
 ];
 
-// 告警记录分页：总记录数与每页条数固定，总页数由二者推导（140 条 / 10 条每页 = 14 页）
+// 告警记录分页：总记录数由实际告警列表推导，总页数由总记录数与每页条数推导（10 条/页）
 const ALERT_PAGE_SIZE = 10;
-const ALERT_TOTAL_RECORDS = 140;
+const ALERT_TOTAL_RECORDS = INITIAL_ALERTS.length;
 const ALERT_TOTAL_PAGES = Math.ceil(ALERT_TOTAL_RECORDS / ALERT_PAGE_SIZE);
 
 // 近30日每日告警统计：每日告警数与异常数（横轴 10.1–10.16），告警总数由每日数据求和推导，图表标注取末日数据

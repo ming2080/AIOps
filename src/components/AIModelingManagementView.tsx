@@ -810,7 +810,7 @@ export const AIModelingManagementView: React.FC<AIModelingManagementViewProps> =
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t border-slate-800 text-xs text-slate-400">
-                  <span>共 140 条记录 第 1/80 页</span>
+                  <span>共 {INITIAL_TRAINING_PROJECTS.length} 条记录 第 1/{Math.max(1, Math.ceil(INITIAL_TRAINING_PROJECTS.length / 10))} 页</span>
                   <div className="flex items-center gap-1.5">
                     <button className="px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white">上一页</button>
                     <button className="px-3 py-1 rounded bg-cyan-600 text-white font-bold">1</button>
@@ -1560,7 +1560,7 @@ export const AIModelingManagementView: React.FC<AIModelingManagementViewProps> =
 
                   {/* Table Pagination Bar */}
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border-t border-slate-800 text-xs text-slate-400">
-                    <span>共 10 条记录 第 1/1 页</span>
+                    <span>共 {displayedRepoModels.length} 条记录 第 1/{Math.max(1, Math.ceil(displayedRepoModels.length / 10))} 页</span>
                     <div className="flex items-center gap-1.5">
                       <button className="px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white">上一页</button>
                       <button className="px-3 py-1 rounded bg-sky-600 text-white font-bold">1</button>
@@ -1792,7 +1792,7 @@ export const AIModelingManagementView: React.FC<AIModelingManagementViewProps> =
                 </button>
 
                 <div className="flex items-center gap-1.5">
-                  <span>共 140 条记录 第 1/80 页</span>
+                  <span>共 {explorationTasks.length} 条记录 第 1/{Math.max(1, Math.ceil(explorationTasks.length / 10))} 页</span>
                   <button className="px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white ml-2">&lt;</button>
                   <button className="px-3 py-1 rounded bg-sky-600 text-white font-bold">1</button>
                   <button className="px-3 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300 hover:text-white">2</button>
@@ -2002,7 +2002,7 @@ export const AIModelingManagementView: React.FC<AIModelingManagementViewProps> =
                 </button>
 
                 <div className="flex items-center gap-1.5">
-                  <span>共 140 条记录 第 1/80 页</span>
+                  <span>共 {eventDateItems.length} 条记录 第 1/{Math.max(1, Math.ceil(eventDateItems.length / 10))} 页</span>
                   <button className="px-2.5 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400 hover:text-white ml-2">&lt;</button>
                   <button className="px-3 py-1 rounded bg-sky-600 text-white font-bold">1</button>
                   <button className="px-3 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300 hover:text-white">2</button>
