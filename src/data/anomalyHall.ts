@@ -1,4 +1,4 @@
-import type { AlertLevel, AnomalyAlert, AnomalyTrendDay } from '../types/aiops';
+import type { AlertLevel, AnomalyAlert, AnomalyTrendDay, ModelStatusStat } from '../types/aiops';
 
 /** 异常检测：每日告警趋势（10.01–10.16） */
 export const ALERT_TREND_DAYS: AnomalyTrendDay[] = [
@@ -293,4 +293,25 @@ export function countAlertsByLevel(alerts: AnomalyAlert[]): Record<AlertLevel, n
 /** 趋势区间内的告警总数 */
 export function sumTrendAlerts(days: AnomalyTrendDay[]): number {
   return days.reduce((sum, d) => sum + d.alert, 0);
+}
+
+/** 异常检测：模型状态分布（监控中 335 / 已停用 24 / 待启用 68 / 失败 12） */
+export const ANOMALY_MODEL_STATUS: ModelStatusStat[] = [
+  { label: '监控中模型', count: 335, dotClass: 'bg-emerald-500 shadow-md shadow-emerald-500/50' },
+  { label: '已停用模型', count: 24, dotClass: 'bg-rose-500 shadow-md shadow-rose-500/50' },
+  { label: '待启用模型', count: 68, dotClass: 'bg-slate-500 shadow-md shadow-slate-500/50' },
+  { label: '失败模型', count: 12, dotClass: '', failed: true },
+];
+
+/** 动态阈值：模型状态分布（监控中 136 / 已停用 18 / 待启用 42 / 失败 6） */
+export const DYNAMIC_MODEL_STATUS: ModelStatusStat[] = [
+  { label: '监控中模型', count: 136, dotClass: 'bg-emerald-500 shadow-md shadow-emerald-500/50' },
+  { label: '已停用模型', count: 18, dotClass: 'bg-rose-500 shadow-md shadow-rose-500/50' },
+  { label: '待启用模型', count: 42, dotClass: 'bg-slate-500 shadow-md shadow-slate-500/50' },
+  { label: '失败模型', count: 6, dotClass: '', failed: true },
+];
+
+/** 模型状态分布合计，即模型总数 */
+export function sumModelStatusCount(stats: ModelStatusStat[]): number {
+  return stats.reduce((sum, s) => sum + s.count, 0);
 }

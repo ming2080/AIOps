@@ -108,3 +108,11 @@ export interface AnomalyTrendDay {
   major: number;
   high: number;
 }
+
+/** 模型状态分布：label 为状态名，count 为该状态模型数，failed 为失败状态（用叉号图标而非圆点） */
+export interface ModelStatusStat {
+  label: string;
+  count: number;
+  dotClass: string;
+  failed?: boolean;
+}

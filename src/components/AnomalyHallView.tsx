@@ -13,9 +13,12 @@ import {
   LATEST_ALERTS,
   DYNAMIC_LATEST_ALERTS,
   ALERT_LEVELS,
+  ANOMALY_MODEL_STATUS,
+  DYNAMIC_MODEL_STATUS,
   filterAlertsByLevel,
   countAlertsByLevel,
   sumTrendAlerts,
+  sumModelStatusCount,
 } from '../data/anomalyHall';
 import type { AlertLevel } from '../types/aiops';
 
@@ -26,6 +29,9 @@ export const AnomalyHallView: React.FC = () => {
   const dynamicLevelCounts = countAlertsByLevel(DYNAMIC_LATEST_ALERTS);
   const filteredAlerts = filterAlertsByLevel(LATEST_ALERTS, levelFilter);
   const filteredDynamicAlerts = filterAlertsByLevel(DYNAMIC_LATEST_ALERTS, dynamicLevelFilter);
+  // 模型总数由状态分布求和推导，替代手写数字（原 326 与监控中 335 自相矛盾）
+  const anomalyModelTotal = sumModelStatusCount(ANOMALY_MODEL_STATUS);
+  const dynamicModelTotal = sumModelStatusCount(DYNAMIC_MODEL_STATUS);
 
 
 
@@ -89,7 +95,7 @@ export const AnomalyHallView: React.FC = () => {
             </div>
             <div>
               <div className="text-xs text-slate-400 font-medium">模型数</div>
-              <div className="text-2xl font-bold font-mono text-sky-400 mt-1">326</div>
+              <div className="text-2xl font-bold font-mono text-sky-400 mt-1">{anomalyModelTotal}</div>
             </div>
           </div>
 
@@ -116,7 +122,7 @@ export const AnomalyHallView: React.FC = () => {
 
             <div className="lg:col-span-10 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
-                <span className="text-sky-400 font-bold">近30日每日告警统计 <span className="text-slate-500 font-normal">· 16日合计 {sumTrendAlerts(ALERT_TREND_DAYS)} 条</span></span>
+                <span className="text-sky-400 font-bold">近16日每日告警统计 <span className="text-slate-500 font-normal">· 16日合计 {sumTrendAlerts(ALERT_TREND_DAYS)} 条</span></span>
                 <div className="flex items-center gap-4 text-slate-400 text-[11px]">
                   <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> 重大告警</span>
                   <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> 高级告警</span>
@@ -161,37 +167,19 @@ export const AnomalyHallView: React.FC = () => {
           <div className="text-xs font-bold text-slate-300">模型统计</div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-md shadow-emerald-500/50" />
-                <span className="text-xs text-slate-300 font-medium">监控中模型</span>
+            {ANOMALY_MODEL_STATUS.map((stat) => (
+              <div key={stat.label} className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {stat.failed ? (
+                    <XCircle className="w-4 h-4 text-rose-500" />
+                  ) : (
+                    <span className={`w-3.5 h-3.5 rounded-full ${stat.dotClass}`} />
+                  )}
+                  <span className="text-xs text-slate-300 font-medium">{stat.label}</span>
+                </div>
+                <div className="text-2xl font-bold font-mono text-sky-400">{stat.count}</div>
               </div>
-              <div className="text-2xl font-bold font-mono text-sky-400">335</div>
-            </div>
-
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-full bg-rose-500 shadow-md shadow-rose-500/50" />
-                <span className="text-xs text-slate-300 font-medium">已停用模型</span>
-              </div>
-              <div className="text-2xl font-bold font-mono text-sky-400">24</div>
-            </div>
-
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-full bg-slate-500 shadow-md shadow-slate-500/50" />
-                <span className="text-xs text-slate-300 font-medium">待启用模型</span>
-              </div>
-              <div className="text-2xl font-bold font-mono text-sky-400">68</div>
-            </div>
-
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <XCircle className="w-4 h-4 text-rose-500" />
-                <span className="text-xs text-slate-300 font-medium">失败模型</span>
-              </div>
-              <div className="text-2xl font-bold font-mono text-sky-400">12</div>
-            </div>
+            ))}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -446,7 +434,7 @@ export const AnomalyHallView: React.FC = () => {
             </div>
             <div>
               <div className="text-xs text-slate-400 font-medium">模型数</div>
-              <div className="text-2xl font-bold font-mono text-sky-400 mt-1">136</div>
+              <div className="text-2xl font-bold font-mono text-sky-400 mt-1">{dynamicModelTotal}</div>
             </div>
           </div>
 
@@ -473,7 +461,7 @@ export const AnomalyHallView: React.FC = () => {
 
             <div className="lg:col-span-10 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
-                <span className="text-sky-400 font-bold">近30日每日动态阈值告警统计 <span className="text-slate-500 font-normal">· 16日合计 {sumTrendAlerts(DYNAMIC_ALERT_TREND_DAYS)} 条</span></span>
+                <span className="text-sky-400 font-bold">近16日每日动态阈值告警统计 <span className="text-slate-500 font-normal">· 16日合计 {sumTrendAlerts(DYNAMIC_ALERT_TREND_DAYS)} 条</span></span>
                 <div className="flex items-center gap-4 text-slate-400 text-[11px]">
                   <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> 重大告警</span>
                   <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> 高级告警</span>
@@ -518,37 +506,19 @@ export const AnomalyHallView: React.FC = () => {
           <div className="text-xs font-bold text-slate-300">模型统计</div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 shadow-md shadow-emerald-500/50" />
-                <span className="text-xs text-slate-300 font-medium">监控中模型</span>
+            {DYNAMIC_MODEL_STATUS.map((stat) => (
+              <div key={stat.label} className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {stat.failed ? (
+                    <XCircle className="w-4 h-4 text-rose-500" />
+                  ) : (
+                    <span className={`w-3.5 h-3.5 rounded-full ${stat.dotClass}`} />
+                  )}
+                  <span className="text-xs text-slate-300 font-medium">{stat.label}</span>
+                </div>
+                <div className="text-2xl font-bold font-mono text-sky-400">{stat.count}</div>
               </div>
-              <div className="text-2xl font-bold font-mono text-sky-400">136</div>
-            </div>
-
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-full bg-rose-500 shadow-md shadow-rose-500/50" />
-                <span className="text-xs text-slate-300 font-medium">已停用模型</span>
-              </div>
-              <div className="text-2xl font-bold font-mono text-sky-400">18</div>
-            </div>
-
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-3.5 h-3.5 rounded-full bg-slate-500 shadow-md shadow-slate-500/50" />
-                <span className="text-xs text-slate-300 font-medium">待启用模型</span>
-              </div>
-              <div className="text-2xl font-bold font-mono text-sky-400">42</div>
-            </div>
-
-            <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <XCircle className="w-4 h-4 text-rose-500" />
-                <span className="text-xs text-slate-300 font-medium">失败模型</span>
-              </div>
-              <div className="text-2xl font-bold font-mono text-sky-400">6</div>
-            </div>
+            ))}
           </div>
 
           {/* ===================== NEWLY ADDED: 动态阈值 Bottom 3 Cards ===================== */}
