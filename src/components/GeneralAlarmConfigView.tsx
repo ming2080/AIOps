@@ -21,11 +21,8 @@ interface GeneralAlarmConfigItem {
   status: '已启用' | '待启用';
 }
 
-// 配置分页：总记录数与每页条数固定，总页数由二者推导（140 条 / 10 条每页 = 14 页），页码按钮取前 5 页
-const CONFIG_TOTAL_RECORDS = 140;
+// 配置分页：每页条数固定，总记录数与总页数由配置列表长度推导，页码按钮取前 5 页
 const CONFIG_PAGE_SIZE = 10;
-const CONFIG_TOTAL_PAGES = Math.ceil(CONFIG_TOTAL_RECORDS / CONFIG_PAGE_SIZE);
-const CONFIG_VISIBLE_PAGES = Array.from({ length: Math.min(5, CONFIG_TOTAL_PAGES) }, (_, i) => i + 1);
 
 const INITIAL_GENERAL_CONFIGS: GeneralAlarmConfigItem[] = [
   {
@@ -132,6 +129,10 @@ const INITIAL_GENERAL_CONFIGS: GeneralAlarmConfigItem[] = [
 
 export const GeneralAlarmConfigView: React.FC = () => {
   const [configList, setConfigList] = useState<GeneralAlarmConfigItem[]>(INITIAL_GENERAL_CONFIGS);
+
+  // 分页脚注由配置列表长度推导（新增/删除后自动更新）
+  const configTotalPages = Math.max(1, Math.ceil(configList.length / CONFIG_PAGE_SIZE));
+  const configVisiblePages = Array.from({ length: Math.min(5, configTotalPages) }, (_, i) => i + 1);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
 
   // New item form state
@@ -281,12 +282,12 @@ export const GeneralAlarmConfigView: React.FC = () => {
         {/* BOTTOM PAGINATION */}
         <div className="flex flex-wrap items-center justify-end gap-4 pt-3 border-t border-slate-800/80">
           <div className="flex items-center gap-3 text-xs text-slate-400 font-mono">
-            <span>共 {CONFIG_TOTAL_RECORDS} 条记录 第 1/{CONFIG_TOTAL_PAGES} 页</span>
+            <span>共 {configList.length} 条记录 第 1/{configTotalPages} 页</span>
             <div className="flex items-center gap-1">
               <button className="w-7 h-7 flex items-center justify-center rounded border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
                 &lt;
               </button>
-              {CONFIG_VISIBLE_PAGES.map((page) => (
+              {configVisiblePages.map((page) => (
                 <button
                   key={page}
                   className={`w-7 h-7 flex items-center justify-center rounded ${

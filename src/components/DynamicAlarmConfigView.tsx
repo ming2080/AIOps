@@ -39,11 +39,8 @@ interface AlarmConfigItem {
   isEnabled: boolean;
 }
 
-// 配置分页：总记录数与每页条数固定，总页数由二者推导（140 条 / 10 条每页 = 14 页），页码按钮取前 5 页
-const CONFIG_TOTAL_RECORDS = 140;
+// 配置分页：每页条数固定，总记录数与总页数由筛选后列表长度推导，页码按钮取前 5 页
 const CONFIG_PAGE_SIZE = 10;
-const CONFIG_TOTAL_PAGES = Math.ceil(CONFIG_TOTAL_RECORDS / CONFIG_PAGE_SIZE);
-const CONFIG_VISIBLE_PAGES = Array.from({ length: Math.min(5, CONFIG_TOTAL_PAGES) }, (_, i) => i + 1);
 
 const ALARM_CONFIG_DATASET: AlarmConfigItem[] = [
   {
@@ -359,6 +356,10 @@ export const DynamicAlarmConfigView: React.FC = () => {
       return true;
     });
   }, [searchQuery, searchType]);
+
+  // 分页脚注由筛选后列表长度推导
+  const configTotalPages = Math.max(1, Math.ceil(filteredData.length / CONFIG_PAGE_SIZE));
+  const configVisiblePages = Array.from({ length: Math.min(5, configTotalPages) }, (_, i) => i + 1);
 
   // Handle select all on current page
   const handleSelectAll = () => {
@@ -781,12 +782,12 @@ export const DynamicAlarmConfigView: React.FC = () => {
             </button>
 
             <div className="flex items-center gap-3 text-xs text-slate-400 font-mono">
-              <span>共 {CONFIG_TOTAL_RECORDS} 条记录 第 1/{CONFIG_TOTAL_PAGES} 页</span>
+              <span>共 {filteredData.length} 条记录 第 1/{configTotalPages} 页</span>
               <div className="flex items-center gap-1">
                 <button className="w-7 h-7 flex items-center justify-center rounded border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
                   &lt;
                 </button>
-                {CONFIG_VISIBLE_PAGES.map((page) => (
+                {configVisiblePages.map((page) => (
                   <button
                     key={page}
                     className={`w-7 h-7 flex items-center justify-center rounded ${
