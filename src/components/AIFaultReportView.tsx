@@ -35,20 +35,19 @@ import {
   Scatter,
 } from 'recharts';
 
+import {
+  DAILY_PREDICTION_STATS,
+  AI_PREDICT_ALERTS,
+  AI_ANOMALY_ALERTS,
+  NMS_ALERTS,
+  sumDailyPredictFaults,
+  sumDailyAlerts,
+  countDistinctAnomalyMetrics,
+} from '../data/aiFaultReport';
+
 interface AIFaultReportViewProps {
   onOpenRootCause?: (alarmId: string) => void;
 }
-
-// 近7日预测故障数与告警数统计 (2026-10-10 ~ 2026-10-16 近期数据)
-const DAILY_PREDICTION_STATS = [
-  { date: '10.10', predictFaults: 3, totalAlerts: 1 },
-  { date: '10.11', predictFaults: 6, totalAlerts: 2 },
-  { date: '10.12', predictFaults: 4, totalAlerts: 1 },
-  { date: '10.13', predictFaults: 3, totalAlerts: 2 },
-  { date: '10.14', predictFaults: 5, totalAlerts: 8 },
-  { date: '10.15', predictFaults: 4, totalAlerts: 2 },
-  { date: '10.16', predictFaults: 5, totalAlerts: 7 },
-];
 
 // 故障趋势时间轴 (近期时间 2026-10-16 12:55:00 - 14:30:00)
 const BUBBLE_TIMELINE_PREDICT = [
@@ -111,141 +110,6 @@ const PERFORMANCE_METRICS_DATA = [
   { time: '14:20', cpu: 12, mem: 36, netRate: 82, ioQueue: 8, trigger: null },
   { time: '14:25', cpu: 10, mem: 34, netRate: 90, ioQueue: 12, trigger: null },
   { time: '14:30', cpu: 8, mem: 32, netRate: 95, ioQueue: 15, trigger: 95, isFaultPoint: true },
-];
-
-// 1. AI故障预测告警数据 (严格按时间降序排列，近期 2026-10-16)
-const AI_PREDICT_ALERTS = [
-  {
-    seq: 1,
-    isNew: true,
-    checkTime: '2026-10-16 16:30:00',
-    alarmTime: '2026-10-16 16:31:00',
-    level: '严重',
-    title: '网络中断故障预测',
-    body: '未来1小时内，2026-10-16 16:30:00 至 2026-10-16 17:30:00，虚拟机 SN-46567 发生 网络中断 故障概率达65%；触发原因为cpu利用率异常检测告警，cpu_rate>75%|网络数据包速率异常检测告警，data_I/O_rate<35kb|异常日志级别严重，记录内容虚拟机 SN-46567 产生网管告警。未来2小时内，2026-10-16 16:30:00 至 2026-10-16 18:30:00，虚拟机 SN-46567 发生 网络中断 故障概率达75%；触发原因为未来3小时内，2026-10-16 16:30:00 至 2026-10-16 19:30:00，虚拟机 SN-46567 发生 网络中断 故障概率达85%；触发原因为...',
-  },
-  {
-    seq: 2,
-    isNew: true,
-    checkTime: '2026-10-16 15:30:00',
-    alarmTime: '2026-10-16 15:30:00',
-    level: '致命',
-    title: '存储空间不足风险预测',
-    body: '虚拟机SN-8379952的存储空间在接下来的1小时内将耗尽，当前使用率已达到98%，触发告警条件为storage_usage>95%。可能导致业务中断，请立即采取措施释放存储空间。',
-  },
-  {
-    seq: 3,
-    isNew: false,
-    checkTime: '2026-10-16 14:15:00',
-    alarmTime: '2026-10-16 14:15:00',
-    level: '一般',
-    title: 'CPU使用率过高预测',
-    body: '虚拟机SN-775589的CPU使用率在过去1小时内持续超过80%，触发告警条件为cpu_usage>80%。建议检查相关进程并优化资源分配。',
-  },
-  {
-    seq: 4,
-    isNew: false,
-    checkTime: '2026-10-16 12:45:00',
-    alarmTime: '2026-10-16 12:45:00',
-    level: '严重',
-    title: 'SAN存储死锁与IO排队过载预测',
-    body: '预计未来2小时内SAN存储控制器阵列01将发生IO死锁，磁盘等待队列大于45个请求，读写时延陡增至180ms，触发原因为多线程文件锁定竞争。',
-  },
-  {
-    seq: 5,
-    isNew: false,
-    checkTime: '2026-10-16 10:20:00',
-    alarmTime: '2026-10-16 10:20:00',
-    level: '重要',
-    title: 'BBU电池定期自检降级风险预警',
-    body: 'RAID卡BBU电池放电测试显示电容衰减超25%，未来22小时内Write-Back模式有降级为Write-Through风险，写性能预计下降60%。',
-  },
-  {
-    seq: 6,
-    isNew: false,
-    checkTime: '2026-10-15 22:10:00',
-    alarmTime: '2026-10-15 22:10:00',
-    level: '一般',
-    title: 'TCP连接池套接字泄露预警',
-    body: 'JVM老年代内存占用达到89%，CLOSE_WAIT状态连接数达4,200个，预计未来4小时内引发OutOfMemoryError溢出故障。',
-  },
-  {
-    seq: 7,
-    isNew: false,
-    checkTime: '2026-10-15 18:30:00',
-    alarmTime: '2026-10-15 18:30:00',
-    level: '重要',
-    title: '日志分区容量水位暴涨预警',
-    body: '/var/log 挂载分区日志写入速率异常翻倍 (12MB/s)，预计未来6小时内达到 100% 满盘阈值，引发系统级读写锁保护。',
-  },
-];
-
-// 2. AI异常检测告警 (降序)
-const AI_ANOMALY_ALERTS = [
-  {
-    seq: 1,
-    time: '2026-10-16 16:25:00',
-    metric: '主机cpu利用率',
-    val: '94.2%',
-    baseline: '35.0%',
-    level: '重大告警',
-    title: 'CPU内核#3软中断持续100%离群',
-  },
-  {
-    seq: 2,
-    time: '2026-10-16 15:10:00',
-    metric: '网络数据包丢包率',
-    val: '6.42%',
-    baseline: '0.01%',
-    level: '高级告警',
-    title: 'GE 1/1/1网卡Rx接口丢包突增',
-  },
-  {
-    seq: 3,
-    time: '2026-10-16 13:40:00',
-    metric: '内存使用率',
-    val: '88.5%',
-    baseline: '45.0%',
-    level: '中级告警',
-    title: 'JVM堆外内存占用偏离包络线',
-  },
-  {
-    seq: 4,
-    time: '2026-10-16 11:15:00',
-    metric: '磁盘I/O等待耗时',
-    val: '48.2ms',
-    baseline: '2.5ms',
-    level: '高级告警',
-    title: 'SATA SSD写延迟异常偏高',
-  },
-];
-
-// 3. 网管中心告警 (降序)
-const NMS_ALERTS = [
-  {
-    seq: 1,
-    time: '2026-10-16 16:30:05',
-    source: '网管中心',
-    level: '重大',
-    title: '呼池015虚拟节点网络接口Flapping中断',
-    body: '核心交换机SW-01检测到端口GE0/1状态频繁Up/Down',
-  },
-  {
-    seq: 2,
-    time: '2026-10-16 15:00:12',
-    source: '网管中心',
-    level: '高',
-    title: 'SAN存储控制器B通道链路通信丢失',
-    body: 'FC光纤通道光衰减大于15dB，冗余链路已切换',
-  },
-  {
-    seq: 3,
-    time: '2026-10-16 12:20:00',
-    source: '网管中心',
-    level: '中',
-    title: '主机硬件风扇转速告警',
-    body: '服务器01号散热风扇转速下降至1200 RPM',
-  },
 ];
 
 // 日志数据 (严格降序 2026-10-16)
@@ -347,6 +211,11 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
 
   // Notification Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // 故障预测统计区总数由本页数据推导，替代手写数字（原 41/35 与每日统计求和 30/23 对不上）
+  const totalPredictFaults = sumDailyPredictFaults(DAILY_PREDICTION_STATS);
+  const totalDailyAlerts = sumDailyAlerts(DAILY_PREDICTION_STATS);
+  const anomalyMetricCount = countDistinctAnomalyMetrics(AI_ANOMALY_ALERTS);
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
@@ -428,7 +297,7 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
             <div className="lg:col-span-4 space-y-5 bg-slate-900/60 p-5 rounded-xl border border-slate-800/80">
               <div className="flex items-center justify-between">
                 <span className="text-slate-300 text-sm font-medium">预测故障总数：</span>
-                <span className="text-4xl font-extrabold text-rose-500 font-mono tracking-tight">41</span>
+                <span className="text-4xl font-extrabold text-rose-500 font-mono tracking-tight">{totalPredictFaults}</span>
               </div>
 
               <div className="flex items-center justify-between pt-3 border-t border-slate-800/80">
@@ -436,7 +305,7 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
                   <span className="text-slate-300 text-sm font-medium block">告警总数：</span>
                   <span className="text-[11px] text-slate-500 block">(AI异常检测和网管告警总数)</span>
                 </div>
-                <span className="text-3xl font-extrabold text-amber-500 font-mono tracking-tight">35</span>
+                <span className="text-3xl font-extrabold text-amber-500 font-mono tracking-tight">{totalDailyAlerts}</span>
               </div>
             </div>
 
@@ -489,19 +358,19 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400 font-sans">AI异常检测指标数</span>
-                  <span className="text-white font-bold font-mono">6</span>
+                  <span className="text-white font-bold font-mono">{anomalyMetricCount}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400 font-sans">AI异常检测告警总数</span>
-                  <span className="text-white font-bold font-mono">14</span>
+                  <span className="text-white font-bold font-mono">{AI_ANOMALY_ALERTS.length}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400 font-sans">AI故障预测告警总数</span>
-                  <span className="text-white font-bold font-mono">28</span>
+                  <span className="text-white font-bold font-mono">{AI_PREDICT_ALERTS.length}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-400 font-sans">网管告警总数</span>
-                  <span className="text-white font-bold font-mono">28</span>
+                  <span className="text-white font-bold font-mono">{NMS_ALERTS.length}</span>
                 </div>
               </div>
             </div>
@@ -668,17 +537,23 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
             <div className="space-y-4">
               {/* Sub-Tabs Row */}
               <div className="flex items-center gap-2">
-                {(['AI故障预测', 'AI异常检测', '网管中心'] as const).map((sub) => (
+                {(
+                  [
+                    { label: 'AI故障预测', count: AI_PREDICT_ALERTS.length },
+                    { label: 'AI异常检测', count: AI_ANOMALY_ALERTS.length },
+                    { label: '网管中心', count: NMS_ALERTS.length },
+                  ] as const
+                ).map((sub) => (
                   <button
-                    key={sub}
-                    onClick={() => setAlarmSubTab(sub)}
+                    key={sub.label}
+                    onClick={() => setAlarmSubTab(sub.label)}
                     className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-                      alarmSubTab === sub
+                      alarmSubTab === sub.label
                         ? 'bg-slate-800 text-sky-400 font-bold border border-sky-500/50'
                         : 'bg-slate-900/60 text-slate-400 hover:text-slate-200 border border-slate-800/80'
                     }`}
                   >
-                    {sub}
+                    {sub.label}（{sub.count}）
                   </button>
                 ))}
               </div>

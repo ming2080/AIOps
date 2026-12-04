@@ -116,3 +116,42 @@ export interface ModelStatusStat {
   dotClass: string;
   failed?: boolean;
 }
+
+/** AI故障预测报告：近7日每日预测故障数与告警数 */
+export interface FaultPredictionDay {
+  date: string;
+  predictFaults: number;
+  totalAlerts: number;
+}
+
+/** AI故障预测报告：AI故障预测告警 */
+export interface FaultPredictAlert {
+  seq: number;
+  isNew: boolean;
+  checkTime: string;
+  alarmTime: string;
+  level: string;
+  title: string;
+  body: string;
+}
+
+/** AI故障预测报告：AI异常检测告警 */
+export interface FaultAnomalyAlert {
+  seq: number;
+  time: string;
+  metric: string;
+  val: string;
+  baseline: string;
+  level: string;
+  title: string;
+}
+
+/** AI故障预测报告：网管中心告警 */
+export interface FaultNmsAlert {
+  seq: number;
+  time: string;
+  source: string;
+  level: string;
+  title: string;
+  body: string;
+}
