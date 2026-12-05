@@ -27,7 +27,6 @@ interface SingleAlertRecord {
 interface SingleMetricDataset {
   metricName: string;
   subDevice: string;
-  totalAlerts: number;
   lastCheckTime: string;
   currentVal: string;
   algorithmName: string;
@@ -38,7 +37,6 @@ const SINGLE_DATASETS: Record<string, SingleMetricDataset> = {
   '主机cpu利用率': {
     metricName: '主机cpu利用率',
     subDevice: 'GE 1/1/1',
-    totalAlerts: 103,
     lastCheckTime: '2026-10-16 14:30:00',
     currentVal: '61%',
     algorithmName: 'Prophet-V2 (单指标时序分解)',
@@ -138,7 +136,6 @@ const SINGLE_DATASETS: Record<string, SingleMetricDataset> = {
   '主机内存利用率': {
     metricName: '主机内存利用率',
     subDevice: 'GE 1/1/1',
-    totalAlerts: 88,
     lastCheckTime: '2026-10-16 14:28:00',
     currentVal: '78%',
     algorithmName: 'Arima-ML (时序残差拟合)',
@@ -165,29 +162,10 @@ const SINGLE_DATASETS: Record<string, SingleMetricDataset> = {
   },
 };
 
+import { DAILY_ALERT_STATS, TOTAL_DAILY_ALERTS, DAILY_STATS_DAYS, LATEST_DAY_STATS } from '../data/dailyAlertStats';
+
 // 告警记录分页：每页条数固定，总记录数与总页数由当前指标告警列表长度推导
 const ALERT_PAGE_SIZE = 10;
-
-// 近30日每日告警统计：每日告警数与异常数（横轴 10.1–10.16），图表标注取末日数据
-const DAILY_ALERT_STATS: { date: string; alerts: number; anomalies: number }[] = [
-  { date: '10.1', alerts: 7, anomalies: 3 },
-  { date: '10.2', alerts: 9, anomalies: 5 },
-  { date: '10.3', alerts: 6, anomalies: 2 },
-  { date: '10.4', alerts: 10, anomalies: 4 },
-  { date: '10.5', alerts: 8, anomalies: 6 },
-  { date: '10.6', alerts: 9, anomalies: 3 },
-  { date: '10.7', alerts: 7, anomalies: 5 },
-  { date: '10.8', alerts: 9, anomalies: 2 },
-  { date: '10.9', alerts: 10, anomalies: 4 },
-  { date: '10.10', alerts: 8, anomalies: 3 },
-  { date: '10.11', alerts: 10, anomalies: 6 },
-  { date: '10.12', alerts: 6, anomalies: 2 },
-  { date: '10.13', alerts: 9, anomalies: 5 },
-  { date: '10.14', alerts: 8, anomalies: 3 },
-  { date: '10.15', alerts: 6, anomalies: 4 },
-  { date: '10.16', alerts: 2, anomalies: 4 },
-];
-const LATEST_DAY_STATS = DAILY_ALERT_STATS[DAILY_ALERT_STATS.length - 1];
 
 export const SingleMetricReportView: React.FC = () => {
   // Top filter form states
@@ -360,22 +338,22 @@ export const SingleMetricReportView: React.FC = () => {
             <div className="flex items-baseline gap-3 pt-2">
               <span className="text-slate-400 text-xs">告警总数:</span>
               <span className="text-3xl font-bold font-mono text-rose-500">
-                {currentDataset.totalAlerts + refreshSeed * 2}
+                {TOTAL_DAILY_ALERTS + refreshSeed * 2}
               </span>
             </div>
           </div>
 
-          {/* Right Area Chart: 近30日每日告警统计 */}
+          {/* Right Area Chart: 每日告警统计（天数由实际数据推导） */}
           <div className="lg:col-span-9 space-y-2">
             <div className="text-[11px] text-sky-400 font-mono flex items-center justify-between">
-              <span>近30日每日告警统计</span>
+              <span>近{DAILY_STATS_DAYS}日每日告警统计</span>
               <div className="flex items-center gap-4 text-[10px] text-slate-400">
                 <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" /> 告警数</span>
                 <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block" /> 异常数</span>
               </div>
             </div>
 
-            {/* SVG 30-Day Area Spline Chart */}
+            {/* SVG 每日告警面积图 */}
             <div className="relative h-28 w-full bg-slate-900/40 rounded-xl border border-slate-800/60 p-2 overflow-hidden">
               <svg className="w-full h-full" viewBox="0 0 800 100" preserveAspectRatio="none">
                 <defs>
