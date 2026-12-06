@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
+import { calcAlertRatePercent } from '../data/alertRate';
 
 interface ScenarioAnomalyRecord {
   id: number;
@@ -28,7 +29,6 @@ interface ScenarioMetricDataset {
   scenarioName: string;
   totalPoints: number;
   alertCount: number;
-  alertRate: string;
   upperBreachCount: number;
   lowerBreachCount: number;
   currentVal: string;
@@ -43,7 +43,7 @@ const SCENARIO_DATASETS: Record<string, ScenarioMetricDataset> = {
     scenarioName: '主机CPU利用率',
     totalPoints: 135,
     alertCount: 5,
-    alertRate: '4%',
+
     upperBreachCount: 22,
     lowerBreachCount: 13,
     currentVal: '61%',
@@ -167,7 +167,7 @@ const SCENARIO_DATASETS: Record<string, ScenarioMetricDataset> = {
     scenarioName: '主机CPU近5分钟平均负载',
     totalPoints: 180,
     alertCount: 3,
-    alertRate: '2%',
+
     upperBreachCount: 15,
     lowerBreachCount: 8,
     currentVal: '3.85',
@@ -192,7 +192,7 @@ const SCENARIO_DATASETS: Record<string, ScenarioMetricDataset> = {
     scenarioName: '主机CPU近15分钟平均负载',
     totalPoints: 140,
     alertCount: 2,
-    alertRate: '1.5%',
+
     upperBreachCount: 10,
     lowerBreachCount: 5,
     currentVal: '2.90',
@@ -398,7 +398,7 @@ export const MetricScenarioReportView: React.FC = () => {
         <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-around text-xs gap-4 font-mono">
           <div>检测点总数: <strong className="text-cyan-300 text-sm">{currentDataset.totalPoints + refreshSeed * 2}</strong></div>
           <div>告警数: <strong className="text-rose-500 text-sm font-bold">{currentDataset.alertCount}</strong></div>
-          <div>告警占比: <strong className="text-rose-400 font-bold">{currentDataset.alertRate}</strong></div>
+          <div>告警占比: <strong className="text-rose-400 font-bold">{calcAlertRatePercent(currentDataset.alertCount, currentDataset.totalPoints)}%</strong></div>
           <div>超上限数: <strong className="text-amber-300 font-bold">{currentDataset.upperBreachCount}</strong></div>
           <div>超下限数: <strong className="text-amber-300 font-bold">{currentDataset.lowerBreachCount}</strong></div>
         </div>

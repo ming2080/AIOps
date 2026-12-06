@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
+import { calcAlertRatePercent } from '../data/alertRate';
 
 interface MultiAlertRecord {
   id: number;
@@ -32,7 +33,6 @@ interface DatasetCombo {
   metric2Value: string;
   totalPoints: number;
   alertCount: number;
-  alertRate: string;
   majorRate: string;
   highRate: string;
   algorithmName: string;
@@ -49,7 +49,7 @@ const MULTI_DATASETS: Record<string, DatasetCombo> = {
     metric2Value: '68%',
     totalPoints: 135,
     alertCount: 5,
-    alertRate: '4 %',
+
     majorRate: '22 %',
     highRate: '13 %',
     algorithmName: '线性回归 + IsolationForest',
@@ -105,7 +105,7 @@ const MULTI_DATASETS: Record<string, DatasetCombo> = {
     metric2Value: '3.2%',
     totalPoints: 210,
     alertCount: 8,
-    alertRate: '6 %',
+
     majorRate: '25 %',
     highRate: '18 %',
     algorithmName: '主成分分析 (PCA) + 随机森林',
@@ -137,7 +137,7 @@ const MULTI_DATASETS: Record<string, DatasetCombo> = {
     metric2Value: '38,500',
     totalPoints: 98,
     alertCount: 3,
-    alertRate: '3 %',
+
     majorRate: '15 %',
     highRate: '10 %',
     algorithmName: '多维协同聚类 (DBSCAN)',
@@ -307,7 +307,7 @@ export const MultiMetricReportView: React.FC = () => {
         <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-around text-xs gap-4 font-mono">
           <div>关联检测点总数: <strong className="text-cyan-300 text-sm">{currentDataset.totalPoints + refreshSeed * 2}</strong></div>
           <div>告警数: <strong className="text-rose-500 text-sm font-bold">{currentDataset.alertCount}</strong></div>
-          <div>告警占比: <strong className="text-slate-200">{currentDataset.alertRate}</strong></div>
+          <div>告警占比: <strong className="text-slate-200">{calcAlertRatePercent(currentDataset.alertCount, currentDataset.totalPoints)} %</strong></div>
           <div>重大告警占比: <strong className="text-rose-400">{currentDataset.majorRate}</strong></div>
           <div>高级告警占比: <strong className="text-amber-400">{currentDataset.highRate}</strong></div>
         </div>
