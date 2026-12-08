@@ -5,3 +5,15 @@ export function calcAlertRatePercent(alertCount: number, totalPoints: number): s
   if (totalPoints <= 0) return '0.0';
   return ((alertCount / totalPoints) * 100).toFixed(1);
 }
+
+// 级别告警占比：由当前数据集告警列表推导（保留一位小数），即某级别告警条数占告警列表总条数
+// 供单指标与多指标报表共用，替代多指标报表三组数据集手写的重大/高级占比字符串
+// （如第一组手写重大 22%/高级 13%，而列表 5 条中重大 1 条、高级 2 条，实际为 20.0%/40.0%）
+export function calcAlertLevelRatePercent(
+  alerts: ReadonlyArray<{ level: string }>,
+  level: string,
+): string {
+  if (alerts.length === 0) return '0.0';
+  const levelCount = alerts.filter((alert) => alert.level === level).length;
+  return ((levelCount / alerts.length) * 100).toFixed(1);
+}

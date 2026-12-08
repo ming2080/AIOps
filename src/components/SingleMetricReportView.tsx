@@ -163,6 +163,7 @@ const SINGLE_DATASETS: Record<string, SingleMetricDataset> = {
 };
 
 import { DAILY_ALERT_STATS, TOTAL_DAILY_ALERTS, DAILY_STATS_DAYS, LATEST_DAY_STATS } from '../data/dailyAlertStats';
+import { calcAlertLevelRatePercent } from '../data/alertRate';
 
 // 告警记录分页：每页条数固定，总记录数与总页数由当前指标告警列表长度推导
 const ALERT_PAGE_SIZE = 10;
@@ -340,6 +341,15 @@ export const SingleMetricReportView: React.FC = () => {
               <span className="text-3xl font-bold font-mono text-rose-500">
                 {TOTAL_DAILY_ALERTS + refreshSeed * 2}
               </span>
+            </div>
+            {/* 重大/高级告警占比由当前指标告警列表推导，与多指标报表共用同一计算 */}
+            <div className="flex items-baseline gap-3">
+              <span className="text-slate-400 text-xs">重大告警占比:</span>
+              <span className="text-sm font-bold font-mono text-rose-400">{calcAlertLevelRatePercent(currentDataset.alerts, '重大告警')} %</span>
+            </div>
+            <div className="flex items-baseline gap-3">
+              <span className="text-slate-400 text-xs">高级告警占比:</span>
+              <span className="text-sm font-bold font-mono text-amber-400">{calcAlertLevelRatePercent(currentDataset.alerts, '高级告警')} %</span>
             </div>
           </div>
 

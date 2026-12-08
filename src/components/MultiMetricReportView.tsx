@@ -14,7 +14,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { calcAlertRatePercent } from '../data/alertRate';
+import { calcAlertRatePercent, calcAlertLevelRatePercent } from '../data/alertRate';
 
 interface MultiAlertRecord {
   id: number;
@@ -33,8 +33,6 @@ interface DatasetCombo {
   metric2Value: string;
   totalPoints: number;
   alertCount: number;
-  majorRate: string;
-  highRate: string;
   algorithmName: string;
   lastCheckTime: string;
   alerts: MultiAlertRecord[];
@@ -49,9 +47,6 @@ const MULTI_DATASETS: Record<string, DatasetCombo> = {
     metric2Value: '68%',
     totalPoints: 135,
     alertCount: 5,
-
-    majorRate: '22 %',
-    highRate: '13 %',
     algorithmName: '线性回归 + IsolationForest',
     lastCheckTime: '2026-10-16 14:30:00',
     alerts: [
@@ -105,9 +100,6 @@ const MULTI_DATASETS: Record<string, DatasetCombo> = {
     metric2Value: '3.2%',
     totalPoints: 210,
     alertCount: 8,
-
-    majorRate: '25 %',
-    highRate: '18 %',
     algorithmName: '主成分分析 (PCA) + 随机森林',
     lastCheckTime: '2026-10-16 14:28:10',
     alerts: [
@@ -137,9 +129,6 @@ const MULTI_DATASETS: Record<string, DatasetCombo> = {
     metric2Value: '38,500',
     totalPoints: 98,
     alertCount: 3,
-
-    majorRate: '15 %',
-    highRate: '10 %',
     algorithmName: '多维协同聚类 (DBSCAN)',
     lastCheckTime: '2026-10-16 14:25:00',
     alerts: [
@@ -308,8 +297,9 @@ export const MultiMetricReportView: React.FC = () => {
           <div>关联检测点总数: <strong className="text-cyan-300 text-sm">{currentDataset.totalPoints + refreshSeed * 2}</strong></div>
           <div>告警数: <strong className="text-rose-500 text-sm font-bold">{currentDataset.alertCount}</strong></div>
           <div>告警占比: <strong className="text-slate-200">{calcAlertRatePercent(currentDataset.alertCount, currentDataset.totalPoints)} %</strong></div>
-          <div>重大告警占比: <strong className="text-rose-400">{currentDataset.majorRate}</strong></div>
-          <div>高级告警占比: <strong className="text-amber-400">{currentDataset.highRate}</strong></div>
+          {/* 重大/高级告警占比由当前组合告警列表推导，替代数据集手写字符串 */}
+          <div>重大告警占比: <strong className="text-rose-400">{calcAlertLevelRatePercent(currentDataset.alerts, '重大异常')} %</strong></div>
+          <div>高级告警占比: <strong className="text-amber-400">{calcAlertLevelRatePercent(currentDataset.alerts, '高级异常')} %</strong></div>
         </div>
       </div>
 
