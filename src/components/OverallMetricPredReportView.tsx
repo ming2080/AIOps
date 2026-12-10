@@ -21,116 +21,24 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 
+import {
+  CPU_METRIC_SERIES,
+  MEM_METRIC_SERIES,
+  METRIC_SERIES_POINTS,
+  METRIC_SERIES_START_TIME,
+  METRIC_SERIES_END_TIME,
+} from '../data/overallMetricSeries';
+import {
+  OVERALL_PRED_ALERTS,
+  TOTAL_OVERALL_PRED_ALERTS,
+  countOverallPredAlertsByLevel,
+} from '../data/overallMetricPredReport';
+
 interface OverallMetricPredReportViewProps {
   onNavigate?: (subView: string) => void;
 }
 
-// 主机CPU利用率时序推演数据 (近期 2026-10-16)
-const CPU_METRIC_SERIES = [
-  { time: '12:55:00', actual: 28, predict: 30, upper: 52, lower: 0 },
-  { time: '13:00:00', actual: 32, predict: 34, upper: 53, lower: 0 },
-  { time: '13:05:00', actual: 35, predict: 36, upper: 54, lower: 0 },
-  { time: '13:10:00', actual: 34, predict: 35, upper: 55, lower: 0 },
-  { time: '13:15:00', actual: 32, predict: 33, upper: 55, lower: 0 },
-  { time: '13:20:00', actual: 28, predict: 30, upper: 56, lower: 0 },
-  { time: '13:25:00', actual: 48, predict: 35, upper: 57, lower: 0 },
-  { time: '13:30:00', actual: 82, predict: 40, upper: 58, lower: 0 }, // Outlier Peak
-  { time: '13:35:00', actual: 68, predict: 38, upper: 58, lower: 0 },
-  { time: '13:40:00', actual: 42, predict: 32, upper: 57, lower: 0 },
-  { time: '13:45:00', actual: 26, predict: 28, upper: 56, lower: 0 },
-  { time: '13:50:00', actual: 20, predict: 24, upper: 55, lower: 0 },
-  { time: '13:55:00', actual: 16, predict: 22, upper: 55, lower: 0 },
-  { time: '14:00:00', actual: 20, predict: 25, upper: 56, lower: 0 },
-  { time: '14:05:00', actual: 28, predict: 30, upper: 57, lower: 0 },
-  { time: '14:10:00', actual: 32, predict: 34, upper: 58, lower: 0 },
-  { time: '14:15:00', actual: 36, predict: 38, upper: 59, lower: 0 },
-  { time: '14:20:00', actual: 38, predict: 40, upper: 59, lower: 0 },
-  { time: '14:25:00', actual: 40, predict: 42, upper: 60, lower: 0 },
-  { time: '14:30:00', actual: 61, predict: 38, upper: 59, lower: 0 },
-];
-
-// 主机内存利用率时序推演数据 (近期 2026-10-16)
-const MEM_METRIC_SERIES = [
-  { time: '12:55:00', actual: 30, predict: 32, upper: 55, lower: 0 },
-  { time: '13:00:00', actual: 34, predict: 35, upper: 56, lower: 0 },
-  { time: '13:05:00', actual: 38, predict: 38, upper: 56, lower: 0 },
-  { time: '13:10:00', actual: 36, predict: 37, upper: 57, lower: 0 },
-  { time: '13:15:00', actual: 35, predict: 36, upper: 57, lower: 0 },
-  { time: '13:20:00', actual: 30, predict: 32, upper: 58, lower: 0 },
-  { time: '13:25:00', actual: 52, predict: 38, upper: 59, lower: 0 },
-  { time: '13:30:00', actual: 88, predict: 45, upper: 60, lower: 0 }, // Outlier Peak
-  { time: '13:35:00', actual: 72, predict: 42, upper: 60, lower: 0 },
-  { time: '13:40:00', actual: 48, predict: 35, upper: 59, lower: 0 },
-  { time: '13:45:00', actual: 30, predict: 30, upper: 58, lower: 0 },
-  { time: '13:50:00', actual: 22, predict: 26, upper: 57, lower: 0 },
-  { time: '13:55:00', actual: 18, predict: 24, upper: 56, lower: 0 },
-  { time: '14:00:00', actual: 22, predict: 28, upper: 57, lower: 0 },
-  { time: '14:05:00', actual: 30, predict: 32, upper: 58, lower: 0 },
-  { time: '14:10:00', actual: 35, predict: 36, upper: 59, lower: 0 },
-  { time: '14:15:00', actual: 38, predict: 40, upper: 60, lower: 0 },
-  { time: '14:20:00', actual: 42, predict: 42, upper: 60, lower: 0 },
-  { time: '14:25:00', actual: 45, predict: 44, upper: 61, lower: 0 },
-  { time: '14:30:00', actual: 68, predict: 40, upper: 60, lower: 0 },
-];
-
-// 预警列表数据 (严格按时间降序排列，近期 2026-10-16)
-const OVERALL_PRED_ALERTS = [
-  {
-    seq: 1,
-    checkTime: '2026-10-16 14:30:00',
-    predTime: '2026-10-16 14:30:00',
-    level: '低级告警',
-    title: '超限非告警',
-    body: '当前资源使用率低于设定下限，属于多指标小幅震荡',
-    predictVal: '38%',
-    upperVal: '59%',
-    lowerVal: '0%',
-  },
-  {
-    seq: 2,
-    checkTime: '2026-10-16 13:30:00',
-    predTime: '2026-10-16 13:30:00',
-    level: '中级告警',
-    title: '内存爆满',
-    body: '物理内存与Swap区占用同步攀升至 88%，触发协同预警上限',
-    predictVal: '40%',
-    upperVal: '58%',
-    lowerVal: '0%',
-  },
-  {
-    seq: 3,
-    checkTime: '2026-10-16 12:15:00',
-    predTime: '2026-10-16 12:15:00',
-    level: '高级告警',
-    title: '多指标协同过载',
-    body: 'CPU利用率 (82%) 与磁盘I/O写延迟 (48ms) 联动离群，预测系统响应陡降',
-    predictVal: '82%',
-    upperVal: '65%',
-    lowerVal: '10%',
-  },
-  {
-    seq: 4,
-    checkTime: '2026-10-16 11:00:00',
-    predTime: '2026-10-16 11:00:00',
-    level: '重大告警',
-    title: '算力与I/O双过载',
-    body: 'CPU使用率与网络Rx丢包率连续 3 个周期越界，预计未来 1.5 小时引发服务熔断',
-    predictVal: '91%',
-    upperVal: '72%',
-    lowerVal: '12%',
-  },
-  {
-    seq: 5,
-    checkTime: '2026-10-16 09:45:00',
-    predTime: '2026-10-16 09:45:00',
-    level: '低级告警',
-    title: '轻微波动离群',
-    body: '计算与存储负载在置信包络线内交替回归',
-    predictVal: '25%',
-    upperVal: '52%',
-    lowerVal: '0%',
-  },
-];
+// 预警列表数据见 src/data/overallMetricPredReport.ts（总数与各级条数由列表推导）
 
 export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewProps> = ({ onNavigate }) => {
   // Selected metrics to show
@@ -226,6 +134,12 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
             <h3 className="text-sm font-bold text-white font-sans flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-400" />
               <span>预警列表</span>
+              <span className="text-[11px] text-slate-400 font-mono font-normal">
+                共 {TOTAL_OVERALL_PRED_ALERTS} 条 · 重大 {countOverallPredAlertsByLevel('重大告警')} 条 · 高级{' '}
+                {countOverallPredAlertsByLevel('高级告警')} 条 · 中级{' '}
+                {countOverallPredAlertsByLevel('中级告警')} 条 · 低级{' '}
+                {countOverallPredAlertsByLevel('低级告警')} 条
+              </span>
             </h3>
             <span className="text-[11px] text-slate-400 font-mono">排序规则: 按预警时间降序排列</span>
           </div>
@@ -287,6 +201,9 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
             <div className="font-bold text-white font-sans text-sm">AI整体指标预测看板</div>
             <div className="text-sky-400">
               最新预测点时间：<strong className="text-white font-mono">2026-10-16 09:30:23</strong>
+              <span className="text-slate-500 font-mono ml-2">
+                · {METRIC_SERIES_POINTS} 个采样点（{METRIC_SERIES_START_TIME}–{METRIC_SERIES_END_TIME}）
+              </span>
             </div>
           </div>
 
