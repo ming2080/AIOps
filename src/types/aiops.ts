@@ -155,3 +155,30 @@ export interface FaultNmsAlert {
   title: string;
   body: string;
 }
+
+/** 模型看板：模型数据类型（左侧总览「数据类型」四项计数由该字段推导） */
+export type ModelDataType = '时间序列' | '表格数据' | '日志' | '告警';
+
+/** 模型看板：模型训练状态（左侧总览「模型训练历史」五项计数由该字段推导） */
+export type ModelTrainStatus = '训练成功' | '训练失败' | '训练中' | '已禁用' | '待发布';
+
+/** 模型看板：纳管模型 */
+export interface ModelBoardItem {
+  id: string;
+  name: string;
+  type: string;
+  isDisabled?: boolean;
+  currentValue: string;
+  upperLimit?: string;
+  lowerLimit?: string;
+  aiConclusion?: '异常' | '正常' | '未知';
+  totalAlerts: string;
+  aiScore: string;
+  lastCheckTime: string;
+  lastAlertTime: string;
+  lastTrainTime: string;
+  /** 模型数据类型：时间序列 20 项 / 表格数据 6 项 / 日志 2 项 / 告警 2 项 */
+  dataType: ModelDataType;
+  /** 模型训练状态：训练成功 22 / 训练失败 2 / 训练中 4 / 已禁用 1 / 待发布 1 */
+  trainStatus: ModelTrainStatus;
+}

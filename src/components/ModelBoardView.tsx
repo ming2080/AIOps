@@ -23,407 +23,12 @@ interface ModelBoardViewProps {
   onBack?: () => void;
 }
 
-interface ModelItem {
-  id: string;
-  name: string;
-  type: string;
-  isDisabled?: boolean;
-  currentValue: string;
-  upperLimit?: string;
-  lowerLimit?: string;
-  aiConclusion?: '异常' | '正常' | '未知';
-  totalAlerts: string;
-  aiScore: string;
-  lastCheckTime: string;
-  lastAlertTime: string;
-  lastTrainTime: string;
-}
-
-const INITIAL_MODELS: ModelItem[] = [
-  // 1 ~ 10: 单指标异常检测
-  {
-    id: 'm-1',
-    name: 'CPU利用率',
-    type: '单指标异常检测',
-    currentValue: '61%',
-    aiConclusion: '异常',
-    totalAlerts: '3155',
-    aiScore: '0.77',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 19:12:23',
-    lastTrainTime: '2026-11-05 13:15:30',
-  },
-  {
-    id: 'm-2',
-    name: '近15分钟平均CPU利用率',
-    type: '单指标异常检测',
-    currentValue: '58.4%',
-    aiConclusion: '正常',
-    totalAlerts: '1240',
-    aiScore: '0.85',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 18:22:10',
-    lastTrainTime: '2026-11-05 13:15:30',
-  },
-  {
-    id: 'm-3',
-    name: '磁盘I/O使用率 (sda)',
-    type: '单指标异常检测',
-    currentValue: '84.2%',
-    aiConclusion: '异常',
-    totalAlerts: '2680',
-    aiScore: '0.92',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 18:45:12',
-    lastTrainTime: '2026-11-06 11:20:00',
-  },
-  {
-    id: 'm-4',
-    name: '网卡接收丢包数 (eth0)',
-    type: '单指标异常检测',
-    currentValue: '142包/s',
-    aiConclusion: '异常',
-    totalAlerts: '1890',
-    aiScore: '0.81',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 17:15:00',
-    lastTrainTime: '2026-11-07 14:00:00',
-  },
-  {
-    id: 'm-5',
-    name: 'TCP活跃连接数 (Active Connections)',
-    type: '单指标异常检测',
-    currentValue: '8520',
-    aiConclusion: '正常',
-    totalAlerts: '954',
-    aiScore: '0.88',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-10 20:10:05',
-    lastTrainTime: '2026-11-08 09:30:00',
-  },
-  {
-    id: 'm-6',
-    name: '系统上下文切换频率 (Context Switch)',
-    type: '单指标异常检测',
-    currentValue: '45,210/s',
-    aiConclusion: '正常',
-    totalAlerts: '620',
-    aiScore: '0.90',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-09 15:40:22',
-    lastTrainTime: '2026-11-08 16:45:00',
-  },
-  {
-    id: 'm-7',
-    name: '内存活跃页占用率 (Active Pages)',
-    type: '单指标异常检测',
-    currentValue: '72.6%',
-    aiConclusion: '正常',
-    totalAlerts: '1120',
-    aiScore: '0.86',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 11:05:40',
-    lastTrainTime: '2026-11-09 10:15:00',
-  },
-  {
-    id: 'm-8',
-    name: '网卡发送丢包率 (Tx Dropped)',
-    type: '单指标异常检测',
-    currentValue: '0.04%',
-    aiConclusion: '正常',
-    totalAlerts: '430',
-    aiScore: '0.94',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-08 18:30:11',
-    lastTrainTime: '2026-11-09 15:20:00',
-  },
-  {
-    id: 'm-9',
-    name: '交换分区使用率 (Swap Usage)',
-    type: '单指标异常检测',
-    currentValue: '12.8%',
-    aiConclusion: '正常',
-    totalAlerts: '310',
-    aiScore: '0.89',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-07 09:12:35',
-    lastTrainTime: '2026-11-10 14:10:00',
-  },
-  {
-    id: 'm-10',
-    name: '进程句柄打开数 (File Descriptors)',
-    type: '单指标异常检测',
-    currentValue: '28,450',
-    aiConclusion: '异常',
-    totalAlerts: '2150',
-    aiScore: '0.79',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 16:20:45',
-    lastTrainTime: '2026-11-10 18:30:00',
-  },
-
-  // 11 ~ 18: 动态阈值
-  {
-    id: 'm-11',
-    name: '近5分钟平均CPU利用率',
-    type: '动态阈值',
-    isDisabled: true,
-    currentValue: '--',
-    upperLimit: '--',
-    lowerLimit: '--',
-    totalAlerts: '--',
-    aiScore: '0.77',
-    lastCheckTime: '--',
-    lastAlertTime: '--',
-    lastTrainTime: '2026-11-05 13:15:30',
-  },
-  {
-    id: 'm-12',
-    name: '接口接收丢包数 (sub_resname)',
-    type: '动态阈值',
-    currentValue: '61%',
-    upperLimit: '59%',
-    lowerLimit: '13%',
-    totalAlerts: '3155',
-    aiScore: '0.77',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 19:12:23',
-    lastTrainTime: '2026-11-05 13:15:30',
-  },
-  {
-    id: 'm-13',
-    name: '微服务网关HTTP响应延迟动态基线',
-    type: '动态阈值',
-    currentValue: '128ms',
-    upperLimit: '150ms',
-    lowerLimit: '30ms',
-    totalAlerts: '1420',
-    aiScore: '0.88',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 17:40:15',
-    lastTrainTime: '2026-11-07 10:20:00',
-  },
-  {
-    id: 'm-14',
-    name: '数据库活跃连接数动态包络',
-    type: '动态阈值',
-    currentValue: '340',
-    upperLimit: '420',
-    lowerLimit: '80',
-    totalAlerts: '890',
-    aiScore: '0.91',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-10 16:55:00',
-    lastTrainTime: '2026-11-08 11:30:00',
-  },
-  {
-    id: 'm-15',
-    name: 'JVM老年代堆内存占用动态阈值',
-    type: '动态阈值',
-    currentValue: '76.5%',
-    upperLimit: '85.0%',
-    lowerLimit: '25.0%',
-    totalAlerts: '1640',
-    aiScore: '0.86',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 15:10:20',
-    lastTrainTime: '2026-11-09 13:45:00',
-  },
-  {
-    id: 'm-16',
-    name: '存储卷读写响应延迟 (Latency)',
-    type: '动态阈值',
-    currentValue: '4.8ms',
-    upperLimit: '8.0ms',
-    lowerLimit: '0.5ms',
-    totalAlerts: '760',
-    aiScore: '0.93',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-09 14:22:18',
-    lastTrainTime: '2026-11-10 09:15:00',
-  },
-  {
-    id: 'm-17',
-    name: '接口发送队列长度 (Tx Queue)',
-    type: '动态阈值',
-    currentValue: '35',
-    upperLimit: '50',
-    lowerLimit: '0',
-    totalAlerts: '510',
-    aiScore: '0.89',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-08 11:04:30',
-    lastTrainTime: '2026-11-11 15:30:00',
-  },
-  {
-    id: 'm-18',
-    name: '消息队列消费积压数动态包络',
-    type: '动态阈值',
-    currentValue: '124条',
-    upperLimit: '500条',
-    lowerLimit: '0条',
-    totalAlerts: '980',
-    aiScore: '0.87',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 18:35:42',
-    lastTrainTime: '2026-11-10 10:20:00',
-  },
-
-  // 19 ~ 25: 回归预测
-  {
-    id: 'm-19',
-    name: '内存利用率',
-    type: '回归预测',
-    currentValue: '61%',
-    upperLimit: '59%',
-    lowerLimit: '13%',
-    totalAlerts: '3155',
-    aiScore: '0.77',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 19:12:23',
-    lastTrainTime: '2026-11-05 13:15:30',
-  },
-  {
-    id: 'm-20',
-    name: '接口接收速率 (sub_resname)',
-    type: '回归预测',
-    currentValue: '61%',
-    upperLimit: '59%',
-    lowerLimit: '13%',
-    totalAlerts: '3155',
-    aiScore: '0.77',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 19:12:23',
-    lastTrainTime: '2026-11-05 13:15:30',
-  },
-  {
-    id: 'm-21',
-    name: '磁盘存储空间耗尽时间预测 (Days to Full)',
-    type: '回归预测',
-    currentValue: '28天',
-    upperLimit: '90天',
-    lowerLimit: '7天',
-    totalAlerts: '1840',
-    aiScore: '0.91',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 14:10:00',
-    lastTrainTime: '2026-11-08 17:30:00',
-  },
-  {
-    id: 'm-22',
-    name: '出口带宽峰值容量预测 (Egress Bandwidth)',
-    type: '回归预测',
-    currentValue: '8.4Gbps',
-    upperLimit: '9.2Gbps',
-    lowerLimit: '2.0Gbps',
-    totalAlerts: '2100',
-    aiScore: '0.89',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 11:25:00',
-    lastTrainTime: '2026-11-09 11:45:00',
-  },
-  {
-    id: 'm-23',
-    name: 'CPU温度与散热负荷预测 (Temperature)',
-    type: '回归预测',
-    currentValue: '68°C',
-    upperLimit: '75°C',
-    lowerLimit: '40°C',
-    totalAlerts: '1290',
-    aiScore: '0.85',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-10 12:40:00',
-    lastTrainTime: '2026-11-10 16:10:00',
-  },
-  {
-    id: 'm-24',
-    name: '日志盘写入吞吐预测 (Log IOPS Trend)',
-    type: '回归预测',
-    currentValue: '1,450 IOPS',
-    upperLimit: '2,200 IOPS',
-    lowerLimit: '300 IOPS',
-    totalAlerts: '1620',
-    aiScore: '0.90',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 08:50:00',
-    lastTrainTime: '2026-11-11 13:20:00',
-  },
-  {
-    id: 'm-25',
-    name: 'GPU算力集群显存分配预测 (VRAM Allocation)',
-    type: '回归预测',
-    currentValue: '21.4GB',
-    upperLimit: '23.0GB',
-    lowerLimit: '4.0GB',
-    totalAlerts: '1980',
-    aiScore: '0.93',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 14:15:30',
-    lastTrainTime: '2026-11-10 14:40:00',
-  },
-
-  // 26 ~ 30: 多指标异常检测
-  {
-    id: 'm-26',
-    name: 'CPU利用率，内存利用率',
-    type: '多指标异常检测',
-    currentValue: '61%, 74%',
-    aiConclusion: '正常',
-    totalAlerts: '3155',
-    aiScore: '0.77',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 19:12:23',
-    lastTrainTime: '2026-11-05 13:15:30',
-  },
-  {
-    id: 'm-27',
-    name: '网络丢包率，重传率，往返时延 (RTT)',
-    type: '多指标异常检测',
-    currentValue: '1.2%, 0.8%, 42ms',
-    aiConclusion: '异常',
-    totalAlerts: '2410',
-    aiScore: '0.88',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 18:12:00',
-    lastTrainTime: '2026-11-07 15:50:00',
-  },
-  {
-    id: 'm-28',
-    name: '磁盘读写延迟，IOPS，I/O队列深度',
-    type: '多指标异常检测',
-    currentValue: '6.2ms, 1850, 14',
-    aiConclusion: '正常',
-    totalAlerts: '1360',
-    aiScore: '0.91',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-10 17:35:10',
-    lastTrainTime: '2026-11-09 10:30:00',
-  },
-  {
-    id: 'm-29',
-    name: '数据库连接数，慢SQL耗时，行锁等待数',
-    type: '多指标异常检测',
-    currentValue: '380, 1.4s, 8',
-    aiConclusion: '异常',
-    totalAlerts: '2890',
-    aiScore: '0.84',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 17:45:20',
-    lastTrainTime: '2026-11-11 11:25:00',
-  },
-  {
-    id: 'm-30',
-    name: '微服务响应时间，调用错误率，吞吐量',
-    type: '多指标异常检测',
-    currentValue: '85ms, 0.02%, 4800QPS',
-    aiConclusion: '正常',
-    totalAlerts: '1750',
-    aiScore: '0.92',
-    lastCheckTime: '2026-11-11 19:12:23',
-    lastAlertTime: '2026-11-11 12:10:05',
-    lastTrainTime: '2026-11-10 16:00:00',
-  },
-];
+import {
+  INITIAL_MODELS,
+  countModelsByDataType,
+  countModelsByTrainStatus,
+} from '../data/modelBoard';
+import type { ModelBoardItem } from '../types/aiops';
 
 export const ModelBoardView: React.FC<ModelBoardViewProps> = ({
   sn = 'SN-46567',
@@ -432,7 +37,7 @@ export const ModelBoardView: React.FC<ModelBoardViewProps> = ({
   onBack,
 }) => {
   const [filterType, setFilterType] = useState<string>('全部类型');
-  const [selectedModel, setSelectedModel] = useState<ModelItem | null>(null);
+  const [selectedModel, setSelectedModel] = useState<ModelBoardItem | null>(null);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 10;
 
@@ -454,7 +59,11 @@ export const ModelBoardView: React.FC<ModelBoardViewProps> = ({
   }, []);
   const getTypeCount = (type: string) => modelTypeCounts.get(type) ?? 0;
   const anomalyDetectionCount = getTypeCount('单指标异常检测') + getTypeCount('多指标异常检测');
-  const disabledModelCount = useMemo(() => INITIAL_MODELS.filter((m) => m.isDisabled).length, []);
+  // 已禁用模型数由训练状态推导（与 isDisabled 标记一致）
+  const disabledModelCount = useMemo(
+    () => countModelsByTrainStatus(INITIAL_MODELS, '已禁用'),
+    [],
+  );
 
   // Current page models
   const paginatedModels = useMemo(() => {
@@ -542,7 +151,7 @@ export const ModelBoardView: React.FC<ModelBoardViewProps> = ({
                   <Clock className="w-4 h-4 text-cyan-400 shrink-0" />
                   <div className="flex-1">
                     <div className="text-[11px] text-slate-300">时间序列</div>
-                    <div className="font-bold font-mono text-white text-xs">20项</div>
+                    <div className="font-bold font-mono text-white text-xs">{countModelsByDataType(INITIAL_MODELS, '时间序列')}项</div>
                   </div>
                 </div>
 
@@ -550,7 +159,7 @@ export const ModelBoardView: React.FC<ModelBoardViewProps> = ({
                   <Table className="w-4 h-4 text-cyan-400 shrink-0" />
                   <div className="flex-1">
                     <div className="text-[11px] text-slate-300">表格数据</div>
-                    <div className="font-bold font-mono text-white text-xs">6项</div>
+                    <div className="font-bold font-mono text-white text-xs">{countModelsByDataType(INITIAL_MODELS, '表格数据')}项</div>
                   </div>
                 </div>
 
@@ -558,7 +167,7 @@ export const ModelBoardView: React.FC<ModelBoardViewProps> = ({
                   <FileText className="w-4 h-4 text-cyan-400 shrink-0" />
                   <div className="flex-1">
                     <div className="text-[11px] text-slate-300">日志</div>
-                    <div className="font-bold font-mono text-white text-xs">2项</div>
+                    <div className="font-bold font-mono text-white text-xs">{countModelsByDataType(INITIAL_MODELS, '日志')}项</div>
                   </div>
                 </div>
 
@@ -566,7 +175,7 @@ export const ModelBoardView: React.FC<ModelBoardViewProps> = ({
                   <Bell className="w-4 h-4 text-cyan-400 shrink-0" />
                   <div className="flex-1">
                     <div className="text-[11px] text-slate-300">告警</div>
-                    <div className="font-bold font-mono text-white text-xs">2项</div>
+                    <div className="font-bold font-mono text-white text-xs">{countModelsByDataType(INITIAL_MODELS, '告警')}项</div>
                   </div>
                 </div>
               </div>
@@ -608,15 +217,15 @@ export const ModelBoardView: React.FC<ModelBoardViewProps> = ({
               <div className="space-y-2 text-[11px]">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">训练成功</span>
-                  <span className="text-emerald-400 font-bold font-mono text-xs">22</span>
+                  <span className="text-emerald-400 font-bold font-mono text-xs">{countModelsByTrainStatus(INITIAL_MODELS, '训练成功')}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">训练失败</span>
-                  <span className="text-rose-400 font-bold font-mono text-xs underline cursor-pointer">2</span>
+                  <span className="text-rose-400 font-bold font-mono text-xs underline cursor-pointer">{countModelsByTrainStatus(INITIAL_MODELS, '训练失败')}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">训练中</span>
-                  <span className="text-cyan-300 font-bold font-mono text-xs underline cursor-pointer">4</span>
+                  <span className="text-cyan-300 font-bold font-mono text-xs underline cursor-pointer">{countModelsByTrainStatus(INITIAL_MODELS, '训练中')}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">已禁用</span>
@@ -624,7 +233,7 @@ export const ModelBoardView: React.FC<ModelBoardViewProps> = ({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">待发布</span>
-                  <span className="text-slate-200 font-bold font-mono text-xs underline cursor-pointer">1</span>
+                  <span className="text-slate-200 font-bold font-mono text-xs underline cursor-pointer">{countModelsByTrainStatus(INITIAL_MODELS, '待发布')}</span>
                 </div>
               </div>
             </div>
