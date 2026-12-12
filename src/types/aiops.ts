@@ -182,3 +182,32 @@ export interface ModelBoardItem {
   /** 模型训练状态：训练成功 22 / 训练失败 2 / 训练中 4 / 已禁用 1 / 待发布 1 */
   trainStatus: ModelTrainStatus;
 }
+
+/** 性能指标预测：监控对象分类 */
+export type PerfCategoryKey =
+  | 'cloud_host'
+  | 'network_dev'
+  | 'security_dev'
+  | 'sdn_dev'
+  | 'storage_dev'
+  | 'vcenter_dev';
+
+/** 性能指标预测：筛选对象指标模型记录 */
+export interface PerfRecord {
+  sn: string;
+  regionCategory: string;
+  regionCenter: string;
+  resourcePool: string;
+  pod: string;
+  mgmtIp: string;
+  bizIp: string;
+  model: string;
+  name: string;
+  vendor: string;
+  bizSystem: string;
+  osType: string;
+  osVer: string;
+  monitoredMetricsCount: number;
+  enabledModelsCount: number;
+  categoryKey: PerfCategoryKey;
+}
