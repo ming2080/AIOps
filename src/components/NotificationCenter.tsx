@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { NotificationItem } from '../types/aiops';
+import { NotificationItem, NotificationLevel, NotificationStatus } from '../types/aiops';
+import {
+  NOTIFICATION_LEVEL_OPTIONS,
+  NOTIFICATION_STATUS_OPTIONS,
+  countNotificationsByStatus,
+  filterNotifications,
+  NotificationLevelFilter,
+  NotificationStatusFilter,
+} from '../data/notificationCenter';
 import { Bell, Search, AlertOctagon, CheckCircle, Clock, Sparkles, Filter } from 'lucide-react';
 
 interface NotificationCenterProps {
@@ -12,24 +20,14 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   onDiagnoseItem,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterLevel, setFilterLevel] = useState<string>('ALL');
+  const [filterLevel, setFilterLevel] = useState<NotificationLevelFilter>('ALL');
+  const [filterStatus, setFilterStatus] = useState<NotificationStatusFilter>('ALL');
 
-  const statusCounts = {
-    pending: notifications.filter((item) => item.status === 'pending').length,
-    diagnosing: notifications.filter((item) => item.status === 'diagnosing').length,
-    resolved: notifications.filter((item) => item.status === 'resolved').length,
-  };
+  const statusCounts = countNotificationsByStatus(notifications);
 
-  const filtered = notifications.filter((item) => {
-    const matchesSearch =
-      item.deviceCode.includes(searchTerm) ||
-      item.location.includes(searchTerm) ||
-      item.contentType.includes(searchTerm);
-    const matchesLevel = filterLevel === 'ALL' || item.level === filterLevel;
-    return matchesSearch && matchesLevel;
-  });
+  const filtered = filterNotifications(notifications, searchTerm, filterLevel, filterStatus);
 
-  const getLevelBadge = (level: 'P1' | 'P2' | 'P3') => {
+  const getLevelBadge = (level: NotificationLevel) => {
     switch (level) {
       case 'P1':
         return (
@@ -52,7 +50,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     }
   };
 
-  const getStatusBadge = (status: 'pending' | 'diagnosing' | 'resolved') => {
+  const getStatusBadge = (status: NotificationStatus) => {
     switch (status) {
       case 'pending':
         return (
@@ -104,13 +102,29 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
             {/* Level Selector */}
             <select
               value={filterLevel}
-              onChange={(e) => setFilterLevel(e.target.value)}
+              onChange={(e) => setFilterLevel(e.target.value as NotificationLevelFilter)}
               className="bg-slate-950/80 border border-slate-800 text-slate-300 text-xs rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-500"
             >
               <option value="ALL">全部级别</option>
-              <option value="P1">P1 紧急</option>
-              <option value="P2">P2 重要</option>
-              <option value="P3">P3 一般</option>
+              {NOTIFICATION_LEVEL_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Status Selector */}
+            <select
+              value={filterStatus}
+              onChange={(e) => setFilterStatus(e.target.value as NotificationStatusFilter)}
+              className="bg-slate-950/80 border border-slate-800 text-slate-300 text-xs rounded-lg px-2 py-1 focus:outline-none focus:border-cyan-500"
+            >
+              <option value="ALL">全部状态</option>
+              {NOTIFICATION_STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label} ({statusCounts[option.value]})
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -129,6 +143,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/50">
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-6 px-2.5 text-center text-slate-500">
+                    没有符合当前搜索与筛选条件的告警事件
+                  </td>
+                </tr>
+              )}
               {filtered.map((item) => (
                 <tr
                   key={item.id}
@@ -170,7 +191,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
 
       {/* Footer stats */}
       <div className="border-t border-slate-800/80 pt-2.5 mt-2 flex items-center justify-between text-[11px] text-slate-400">
-        <span>已显示 {filtered.length} 条记录</span>
+        <span>已显示 {filtered.length} / {notifications.length} 条记录</span>
         <span className="font-mono">
           待处理 <strong className="text-amber-400">{statusCounts.pending}</strong> · 诊断中 <strong className="text-cyan-400">{statusCounts.diagnosing}</strong> · 已收敛 <strong className="text-emerald-400">{statusCounts.resolved}</strong>
         </span>

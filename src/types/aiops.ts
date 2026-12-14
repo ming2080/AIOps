@@ -41,14 +41,18 @@ export interface ResourceMonitorCard {
   status: 'nominal' | 'warning' | 'critical';
 }
 
+export type NotificationLevel = 'P1' | 'P2' | 'P3';
+
+export type NotificationStatus = 'pending' | 'diagnosing' | 'resolved';
+
 export interface NotificationItem {
   id: string;
   deviceCode: string;
   location: string;
   timestamp: string;
   contentType: string;
-  level: 'P1' | 'P2' | 'P3';
-  status: 'pending' | 'diagnosing' | 'resolved';
+  level: NotificationLevel;
+  status: NotificationStatus;
 }
 
 export interface TrendPredictionItem {
