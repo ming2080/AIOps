@@ -257,3 +257,43 @@ export interface MlopsHistoryItem {
   prevVer: string;
   description: string;
 }
+
+/** 单指标预测报告：动态阈值包络线数据点 */
+export interface EnvelopePoint {
+  time: string;
+  actual: number;
+  predict: number;
+  upper: number;
+  lower: number;
+}
+
+/** 单指标预测报告：预警级别 */
+export type PredAlertLevel = '重大告警' | '高级告警' | '中级告警' | '低级告警';
+
+/** 单指标预测报告：预警记录 */
+export interface PredAlertItem {
+  checkTime: string;
+  predTime: string;
+  level: PredAlertLevel;
+  title: string;
+  body: string;
+  predictVal: string;
+  upperVal: string;
+  lowerVal: string;
+}
+
+/** 单指标预测报告：标签-值字段（检测对象 / AI模型） */
+export interface PredFieldItem {
+  label: string;
+  value: string;
+  valueClass: string;
+}
+
+/** 单指标预测报告：模型训练历史记录 */
+export interface PredTrainingItem {
+  label: string;
+  time: string;
+  duration: string;
+  result: string;
+  score: string;
+}

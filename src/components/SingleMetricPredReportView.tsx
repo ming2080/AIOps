@@ -23,112 +23,38 @@ import {
   ResponsiveContainer,
   Legend,
 } from 'recharts';
+import {
+  PRED_METRIC_OPTIONS,
+  PRED_SUB_DEVICE_OPTIONS,
+  PRED_PERIOD_OPTIONS,
+  PRED_FILTER_DEFAULTS,
+  PRED_DETECTION_FIELDS,
+  PRED_MODEL_FIELDS,
+  PRED_TRAINING_HISTORY,
+  PRED_LATEST_TIME,
+  DYNAMIC_ENVELOPE_SERIES,
+  envelopeStats,
+  INITIAL_PRED_ALERTS,
+  sortPredAlertsDesc,
+  countPredAlertsByLevel,
+} from '../data/singleMetricPredReport';
 
 interface SingleMetricPredReportViewProps {
   onNavigate?: (subView: string) => void;
 }
 
-// 动态阈值拟合包络线数据 (近期 2026-10-16)
-const DYNAMIC_ENVELOPE_SERIES = [
-  { time: '12:55:00', actual: 28, predict: 30, upper: 52, lower: 0 },
-  { time: '13:00:00', actual: 32, predict: 34, upper: 53, lower: 0 },
-  { time: '13:05:00', actual: 35, predict: 36, upper: 54, lower: 0 },
-  { time: '13:10:00', actual: 34, predict: 35, upper: 55, lower: 0 },
-  { time: '13:15:00', actual: 32, predict: 33, upper: 55, lower: 0 },
-  { time: '13:20:00', actual: 28, predict: 30, upper: 56, lower: 0 },
-  { time: '13:25:00', actual: 48, predict: 35, upper: 57, lower: 0 },
-  { time: '13:30:00', actual: 82, predict: 40, upper: 58, lower: 0 }, // Outlier Peak
-  { time: '13:35:00', actual: 68, predict: 38, upper: 58, lower: 0 },
-  { time: '13:40:00', actual: 42, predict: 32, upper: 57, lower: 0 },
-  { time: '13:45:00', actual: 26, predict: 28, upper: 56, lower: 0 },
-  { time: '13:50:00', actual: 20, predict: 24, upper: 55, lower: 0 },
-  { time: '13:55:00', actual: 16, predict: 22, upper: 55, lower: 0 },
-  { time: '14:00:00', actual: 20, predict: 25, upper: 56, lower: 0 },
-  { time: '14:05:00', actual: 28, predict: 30, upper: 57, lower: 0 },
-  { time: '14:10:00', actual: 32, predict: 34, upper: 58, lower: 0 },
-  { time: '14:15:00', actual: 36, predict: 38, upper: 59, lower: 0 },
-  { time: '14:20:00', actual: 38, predict: 40, upper: 59, lower: 0 },
-  { time: '14:25:00', actual: 40, predict: 42, upper: 60, lower: 0 },
-  { time: '14:30:00', actual: 61, predict: 38, upper: 59, lower: 0 },
-];
-
-// 预警列表数据 (严格按时间降序排列，近期 2026-10-16)
-const INITIAL_PRED_ALERTS = [
-  {
-    seq: 1,
-    checkTime: '2026-10-16 14:30:00',
-    predTime: '2026-10-16 14:30:00',
-    level: '低级告警',
-    title: '超限非告警',
-    body: '当前资源使用率低于设定下限，属于基线轻微下偏移离群',
-    predictVal: '38%',
-    upperVal: '59%',
-    lowerVal: '0%',
-  },
-  {
-    seq: 2,
-    checkTime: '2026-10-16 13:30:00',
-    predTime: '2026-10-16 13:30:00',
-    level: '中级告警',
-    title: '警告告警',
-    body: '当前资源使用率超过设定上限，实际突破至 82%，超过基线上限 24%',
-    predictVal: '40%',
-    upperVal: '58%',
-    lowerVal: '0%',
-  },
-  {
-    seq: 3,
-    checkTime: '2026-10-16 12:15:00',
-    predTime: '2026-10-16 12:15:00',
-    level: '高级告警',
-    title: 'CPU计算突发峰值离群',
-    body: '密集批处理作业触发多核软中断突增，预测拐点提前 15 分钟召回',
-    predictVal: '75%',
-    upperVal: '62%',
-    lowerVal: '10%',
-  },
-  {
-    seq: 4,
-    checkTime: '2026-10-16 11:00:00',
-    predTime: '2026-10-16 11:00:00',
-    level: '重大告警',
-    title: '主机算力持续过载预警',
-    body: 'CPU使用率已连续 3 个采集周期逼近 95%，预测未来 2 小时将产生线程阻塞锁死',
-    predictVal: '92%',
-    upperVal: '70%',
-    lowerVal: '15%',
-  },
-  {
-    seq: 5,
-    checkTime: '2026-10-16 09:45:00',
-    predTime: '2026-10-16 09:45:00',
-    level: '低级告警',
-    title: '网络子接口I/O队列平缓包络',
-    body: '网络收发包速率在置信区间内小幅震荡，无系统故障风险',
-    predictVal: '28%',
-    upperVal: '55%',
-    lowerVal: '5%',
-  },
-  {
-    seq: 6,
-    checkTime: '2026-10-15 22:30:00',
-    predTime: '2026-10-15 22:30:00',
-    level: '中级告警',
-    title: '内存Swap频繁交换离群',
-    body: '交换区使用率持续上升，预测老年代回收停顿增长 1.8 秒',
-    predictVal: '68%',
-    upperVal: '50%',
-    lowerVal: '0%',
-  },
-];
-
 export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProps> = ({ onNavigate }) => {
   // Filter bar states
-  const [metricOption, setMetricOption] = useState('主机cpu利用率');
-  const [subDevice, setSubDevice] = useState('GE 1/1/1');
-  const [period, setPeriod] = useState('近7天');
-  const [startTime, setStartTime] = useState('2026-10-09 00:00:00');
-  const [endTime, setEndTime] = useState('2026-10-16 16:30:00');
+  const [metricOption, setMetricOption] = useState(PRED_FILTER_DEFAULTS.metricOption);
+  const [subDevice, setSubDevice] = useState(PRED_FILTER_DEFAULTS.subDevice);
+  const [period, setPeriod] = useState(PRED_FILTER_DEFAULTS.period);
+  const [startTime, setStartTime] = useState(PRED_FILTER_DEFAULTS.startTime);
+  const [endTime, setEndTime] = useState(PRED_FILTER_DEFAULTS.endTime);
+
+  // 包络线统计与预警级别计数均由数据推导，预警列表按预警时间降序
+  const envStats = envelopeStats(DYNAMIC_ENVELOPE_SERIES);
+  const sortedAlerts = sortPredAlertsDesc(INITIAL_PRED_ALERTS);
+  const alertLevelCounts = countPredAlertsByLevel(INITIAL_PRED_ALERTS);
 
   // Toast
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -142,11 +68,11 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
   };
 
   const handleReset = () => {
-    setMetricOption('主机cpu利用率');
-    setSubDevice('GE 1/1/1');
-    setPeriod('近7天');
-    setStartTime('2026-10-09 00:00:00');
-    setEndTime('2026-10-16 16:30:00');
+    setMetricOption(PRED_FILTER_DEFAULTS.metricOption);
+    setSubDevice(PRED_FILTER_DEFAULTS.subDevice);
+    setPeriod(PRED_FILTER_DEFAULTS.period);
+    setStartTime(PRED_FILTER_DEFAULTS.startTime);
+    setEndTime(PRED_FILTER_DEFAULTS.endTime);
     showToast('已重置单指标筛选条件');
   };
 
@@ -171,10 +97,9 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
                 onChange={(e) => setMetricOption(e.target.value)}
                 className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-sky-500 font-mono"
               >
-                <option value="主机cpu利用率">主机cpu利用率</option>
-                <option value="主机内存利用率">主机内存利用率</option>
-                <option value="磁盘I/O读写速率">磁盘I/O读写速率</option>
-                <option value="网络接口丢包率">网络接口丢包率</option>
+                {PRED_METRIC_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
               </select>
 
               <select
@@ -182,10 +107,9 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
                 onChange={(e) => setSubDevice(e.target.value)}
                 className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-sky-500 font-mono"
               >
-                <option value="GE 1/1/1">GE 1/1/1</option>
-                <option value="GE 1/1/2">GE 1/1/2</option>
-                <option value="eth0">eth0</option>
-                <option value="sdb1">sdb1</option>
+                {PRED_SUB_DEVICE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
               </select>
             </div>
 
@@ -196,10 +120,9 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
                 onChange={(e) => setPeriod(e.target.value)}
                 className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-sky-500 font-mono"
               >
-                <option value="近24小时">近24小时</option>
-                <option value="近3天">近3天</option>
-                <option value="近7天">近7天</option>
-                <option value="近30天">近30天</option>
+                {PRED_PERIOD_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
               </select>
 
               <input
@@ -250,34 +173,12 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
         <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3 font-mono text-xs">
           <div className="font-bold text-white font-sans text-sm border-b border-slate-800 pb-2">检测对象</div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-900/80 p-4 rounded-xl border border-slate-800">
-            <div>
-              <span className="text-slate-400 font-sans">主机序列号：</span>
-              <span className="text-sky-400 font-bold ml-1 hover:underline cursor-pointer">SN-46567</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">管理IP地址：</span>
-              <span className="text-cyan-400 font-bold ml-1 hover:underline cursor-pointer">220.10.51.15</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">业务IP地址：</span>
-              <span className="text-cyan-400 font-bold ml-1 hover:underline cursor-pointer">220.10.51.15</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">设备类型：</span>
-              <span className="text-slate-200 ml-1">server</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">设备名称：</span>
-              <span className="text-sky-300 font-bold ml-1">PC-001</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">系统信息：</span>
-              <span className="text-slate-200 ml-1">Linux 78.6.0.0</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">子设备名称：</span>
-              <span className="text-sky-300 font-bold ml-1">GE 1/1/1</span>
-            </div>
+            {PRED_DETECTION_FIELDS.map((field) => (
+              <div key={field.label}>
+                <span className="text-slate-400 font-sans">{field.label}：</span>
+                <span className={`${field.valueClass} ml-1`}>{field.value}</span>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -286,54 +187,24 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
           <div className="font-bold text-white font-sans text-sm border-b border-slate-800 pb-2">AI模型</div>
           <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div>
-                <span className="text-slate-400 font-sans">模型ID：</span>
-                <span className="text-slate-200 ml-1">sn-190001</span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-sans">模型工程名称：</span>
-                <span className="text-slate-200 ml-1">时序异常预测</span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-sans">算法名称：</span>
-                <span className="text-sky-300 font-bold ml-1">Prophet-V2 + 线性回归</span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-sans">评价方法：</span>
-                <span className="text-slate-200 ml-1">AUC</span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-sans">问题类型：</span>
-                <span className="text-slate-200 ml-1">异常检测</span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-sans">数据类型：</span>
-                <span className="text-slate-200 ml-1">时间序列</span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-sans">数据特征：</span>
-                <span className="text-slate-200 ml-1">周期型</span>
-              </div>
-              <div>
-                <span className="text-slate-400 font-sans">样本数量：</span>
-                <span className="text-white font-bold ml-1">35100</span>
-              </div>
+              {PRED_MODEL_FIELDS.map((field) => (
+                <div key={field.label}>
+                  <span className="text-slate-400 font-sans">{field.label}：</span>
+                  <span className={`${field.valueClass} ml-1`}>{field.value}</span>
+                </div>
+              ))}
             </div>
 
             {/* Training History Rows */}
             <div className="pt-2 border-t border-slate-800/80 space-y-1.5 text-[11px]">
-              <div className="flex flex-wrap items-center justify-between text-slate-400">
-                <span>首次训练时间：<strong className="text-slate-200">2026-03-15 13:15:30</strong></span>
-                <span>训练时长：<strong className="text-slate-200">3day23hours</strong></span>
-                <span>训练结果：<strong className="text-rose-400 font-bold">失败</strong></span>
-                <span>Score：<strong className="text-slate-200">0.63</strong></span>
-              </div>
-              <div className="flex flex-wrap items-center justify-between text-slate-400">
-                <span>上次训练时间：<strong className="text-slate-200">2026-10-03 13:15:30</strong></span>
-                <span>训练时长：<strong className="text-slate-200">23hours</strong></span>
-                <span>训练结果：<strong className="text-emerald-400 font-bold">成功</strong></span>
-                <span>Score：<strong className="text-emerald-300 font-bold">0.77</strong></span>
-              </div>
+              {PRED_TRAINING_HISTORY.map((item) => (
+                <div key={item.label} className="flex flex-wrap items-center justify-between text-slate-400">
+                  <span>{item.label}：<strong className="text-slate-200">{item.time}</strong></span>
+                  <span>训练时长：<strong className="text-slate-200">{item.duration}</strong></span>
+                  <span>训练结果：<strong className={item.result === '成功' ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>{item.result}</strong></span>
+                  <span>Score：<strong className={item.result === '成功' ? 'text-emerald-300 font-bold' : 'text-slate-200'}>{item.score}</strong></span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -343,13 +214,17 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
           <div className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-2">
             <div className="font-bold text-white font-sans text-sm">AI预测看板</div>
             <div className="text-sky-400">
-              最近预测时间：<strong className="text-white font-mono">2026-10-16 23:59:59</strong>
+              最近预测时间：<strong className="text-white font-mono">{PRED_LATEST_TIME}</strong>
             </div>
           </div>
 
           {/* Dynamic Envelope Recharts Chart */}
           <div className="h-80 w-full bg-slate-900/80 p-4 rounded-xl border border-slate-800">
-            <div className="flex items-center justify-end gap-6 text-[11px] mb-2 font-mono">
+            <div className="flex items-center justify-between gap-6 text-[11px] mb-2 font-mono">
+              <span className="text-slate-400">
+                包络点 {envStats.pointCount} 个 · 实际值突破上限 {envStats.overUpperCount} 个 · 实际峰值 {envStats.peakActual}%
+              </span>
+              <span className="flex items-center gap-6">
               <span className="flex items-center gap-1.5 text-sky-400">
                 <span className="w-3 h-2 bg-sky-500/20 border border-sky-400/50 inline-block rounded" /> 动态区间
               </span>
@@ -358,6 +233,7 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
               </span>
               <span className="flex items-center gap-1.5 text-blue-400 font-bold">
                 <span className="w-3 h-0.5 bg-blue-500 inline-block" /> 实际值
+              </span>
               </span>
             </div>
 
@@ -408,7 +284,9 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
               <AlertTriangle className="w-4 h-4 text-amber-400" />
               <span>预警列表 (只呈现预警信息，过期删掉)</span>
             </h3>
-            <span className="text-[11px] text-slate-400 font-mono">排序规则: 按预警时间降序排列</span>
+            <span className="text-[11px] text-slate-400 font-mono">
+              共 {INITIAL_PRED_ALERTS.length} 条（{alertLevelCounts.map((c) => `${c.level} ${c.count}`).join(' · ')}）· 排序规则: 按预警时间降序排列
+            </span>
           </div>
 
           <div className="overflow-x-auto border border-slate-800 rounded-xl bg-slate-900/80">
@@ -427,9 +305,9 @@ export const SingleMetricPredReportView: React.FC<SingleMetricPredReportViewProp
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 text-slate-300">
-                {INITIAL_PRED_ALERTS.map((row) => (
-                  <tr key={row.seq} className="hover:bg-slate-800/50 transition-colors">
-                    <td className="py-3.5 px-3 text-slate-400 text-center">{row.seq}</td>
+                {sortedAlerts.map((row, idx) => (
+                  <tr key={`${row.predTime}-${row.title}`} className="hover:bg-slate-800/50 transition-colors">
+                    <td className="py-3.5 px-3 text-slate-400 text-center">{idx + 1}</td>
                     <td className="py-3.5 px-3 text-slate-300">{row.checkTime}</td>
                     {/* CRITICAL USER REQUIREMENT: 预警时间降序排列，近期 2026-10-16 */}
                     <td className="py-3.5 px-3 text-sky-400 font-bold">{row.predTime}</td>
