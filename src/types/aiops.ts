@@ -215,3 +215,45 @@ export interface PerfRecord {
   enabledModelsCount: number;
   categoryKey: PerfCategoryKey;
 }
+
+/** MLOps：模型版本管理 / 劣化模型监控共用模型记录 */
+export interface MlopsModelItem {
+  modelId: string;
+  problemType: string;
+  dataName: string;
+  dataType: string;
+  algorithmName: string;
+  score: string;
+  status: string;
+  version: string;
+  projectName: string;
+  projectId: string;
+}
+
+/** MLOps：模型快照记录 */
+export interface MlopsSnapshotItem {
+  modelId: string;
+  problemType: string;
+  dataName: string;
+  dataType: string;
+  algorithmName: string;
+  score: string;
+  createTime: string;
+  latestFinishTime: string;
+  latestEnableTime: string;
+  projectName: string;
+  projectId: string;
+}
+
+/** MLOps：模型版本变更历史记录 */
+export interface MlopsHistoryItem {
+  seq: number;
+  modelId: string;
+  modelName: string;
+  changeTime: string;
+  success: string;
+  author: string;
+  currentVer: string;
+  prevVer: string;
+  description: string;
+}
