@@ -3,6 +3,14 @@ import { AIFaultReportView } from './AIFaultReportView';
 import { PerfMetricPredictionView } from './PerfMetricPredictionView';
 import { SingleMetricPredReportView } from './SingleMetricPredReportView';
 import { OverallMetricPredReportView } from './OverallMetricPredReportView';
+import type { FaultPredItem } from '../types/aiops';
+import {
+  FAULT_PRED_FILTER_DEFAULTS,
+  FAULT_PRED_TARGET_CATEGORIES,
+  SMART_PRED_SUB_NAVS,
+  faultPredOptions,
+  filterFaultPredList,
+} from '../data/smartPrediction';
 import {
   TrendingUp,
   Activity,
@@ -85,13 +93,13 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
   };
 
   // 筛选字段 (严格对齐原型: 区域分类 / 区域中心 / 资源池 / POD / 设备厂家 / 业务系统 / 精确查询)
-  const [regionCategory, setRegionCategory] = useState('全部');
-  const [regionCenter, setRegionCenter] = useState('全部');
-  const [resourcePool, setResourcePool] = useState('全部');
-  const [pod, setPod] = useState('全部');
-  const [vendor, setVendor] = useState('全部');
-  const [bizSystem, setBizSystem] = useState('全部');
-  const [exactQuery, setExactQuery] = useState('');
+  const [regionCategory, setRegionCategory] = useState(FAULT_PRED_FILTER_DEFAULTS.regionCategory);
+  const [regionCenter, setRegionCenter] = useState(FAULT_PRED_FILTER_DEFAULTS.regionCenter);
+  const [resourcePool, setResourcePool] = useState(FAULT_PRED_FILTER_DEFAULTS.resourcePool);
+  const [pod, setPod] = useState(FAULT_PRED_FILTER_DEFAULTS.pod);
+  const [vendor, setVendor] = useState(FAULT_PRED_FILTER_DEFAULTS.vendor);
+  const [bizSystem, setBizSystem] = useState(FAULT_PRED_FILTER_DEFAULTS.bizSystem);
+  const [exactQuery, setExactQuery] = useState(FAULT_PRED_FILTER_DEFAULTS.exactQuery);
   const [targetCategory, setTargetCategory] = useState<'业务' | '服务' | '设备'>('设备');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [jumpPage, setJumpPage] = useState<string>('');
@@ -100,19 +108,13 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
   // 选中的预测对象 IDs
   const [selectedIds, setSelectedIds] = useState<string[]>(['sn-190001']);
 
-  const subNavs = [
-    { id: 'fault_prediction', label: '故障预测' },
-    { id: 'ai_fault_report', label: 'AI故障预测报告' },
-    { id: 'perf_metric_prediction', label: '性能指标预测' },
-    { id: 'single_metric_pred_report', label: '单指标预测报告' },
-    { id: 'overall_metric_pred_report', label: '指标整体预测报告' },
-  ];
+  const subNavs = SMART_PRED_SUB_NAVS;
 
   // ==========================================
   // 1. 故障预测 列表数据 (字段标题与原型完全一致)
   // 序号 | 序列号 | 区域分类 | 区域中心 | 资源池 | POD | IP地址 | 设备类型 | 设备名称 | 监控状态 | 设备厂家 | 业务系统 | 操作系统 | 故障预测告警时间 | 故障预测告警级别 | 故障预测告警标题 | 故障预测告警正文 | 操作
   // ==========================================
-  const [predList, setPredList] = useState([
+  const [predList, setPredList] = useState<FaultPredItem[]>([
     {
       seq: 1,
       sn: 'sn-190001',
@@ -422,7 +424,6 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
       sn: 'sn-883019',
       regionCategory: '一级资源池',
       regionCenter: '华北一',
-      京池: '京池',
       resourcePool: '京池',
       pod: '京池-边缘006',
       ip: '192.168.10.92',
@@ -744,10 +745,38 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
     },
   ]);
 
-  // 分页计算 (故障预测)
-  const totalItems = predList.length;
+  // 筛选与分页计算 (故障预测)：下拉选项由列表实际取值推导，列表按六项下拉与精确查询真实过滤
+  const filteredPredList = filterFaultPredList(predList, {
+    regionCategory,
+    regionCenter,
+    resourcePool,
+    pod,
+    vendor,
+    bizSystem,
+    exactQuery,
+  });
+  const filterFields = [
+    { label: '区域分类', value: regionCategory, options: faultPredOptions(predList, 'regionCategory'), onChange: setRegionCategory },
+    { label: '区域中心', value: regionCenter, options: faultPredOptions(predList, 'regionCenter'), onChange: setRegionCenter },
+    { label: '资源池', value: resourcePool, options: faultPredOptions(predList, 'resourcePool'), onChange: setResourcePool },
+    { label: 'POD', value: pod, options: faultPredOptions(predList, 'pod'), onChange: setPod },
+    { label: '设备厂家', value: vendor, options: faultPredOptions(predList, 'vendor'), onChange: setVendor },
+    { label: '业务系统', value: bizSystem, options: faultPredOptions(predList, 'bizSystem'), onChange: setBizSystem },
+  ];
+  const resetFaultPredFilters = () => {
+    setRegionCategory(FAULT_PRED_FILTER_DEFAULTS.regionCategory);
+    setRegionCenter(FAULT_PRED_FILTER_DEFAULTS.regionCenter);
+    setResourcePool(FAULT_PRED_FILTER_DEFAULTS.resourcePool);
+    setPod(FAULT_PRED_FILTER_DEFAULTS.pod);
+    setVendor(FAULT_PRED_FILTER_DEFAULTS.vendor);
+    setBizSystem(FAULT_PRED_FILTER_DEFAULTS.bizSystem);
+    setExactQuery(FAULT_PRED_FILTER_DEFAULTS.exactQuery);
+    setCurrentPage(1);
+  };
+  const totalItems = filteredPredList.length;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
-  const paginatedList = predList.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedList = filteredPredList.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <div className="w-full bg-[#0b0f19] text-slate-200 min-h-[calc(100vh-100px)] flex flex-col gap-4 animate-fadeIn">
@@ -789,7 +818,7 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <span className="text-slate-400 font-medium">请选择预测对象类别：</span>
-                {(['业务', '服务', '设备'] as const).map((cat) => (
+                {FAULT_PRED_TARGET_CATEGORIES.map((cat) => (
                   <button
                     key={cat}
                     onClick={() => setTargetCategory(cat)}
@@ -807,44 +836,34 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
                 <input
                   type="text"
                   value={exactQuery}
-                  onChange={(e) => setExactQuery(e.target.value)}
+                  onChange={(e) => { setExactQuery(e.target.value); setCurrentPage(1); }}
                   placeholder="输入序列号 / IP / 名称..."
                   className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white text-xs w-56 focus:outline-none focus:border-sky-500"
                 />
                 <button onClick={() => showToast('已执行故障预测过滤查询')} className="px-4 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg">
                   查询
                 </button>
-                <button onClick={() => { setExactQuery(''); showToast('已重置'); }} className="px-4 py-1.5 bg-slate-800 text-slate-300 rounded-lg">
+                <button onClick={() => { resetFaultPredFilters(); showToast('已重置'); }} className="px-4 py-1.5 bg-slate-800 text-slate-300 rounded-lg">
                   重置
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2 border-t border-slate-800/80 text-[11px]">
-              <div>
-                <span className="text-slate-500 block">区域分类：</span>
-                <span className="text-slate-200 font-mono">省级IT云 / 全部</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block">区域中心：</span>
-                <span className="text-slate-200 font-mono">华北二 / 全部</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block">资源池：</span>
-                <span className="text-slate-200 font-mono">呼池 / 全部</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block">POD：</span>
-                <span className="text-slate-200 font-mono">呼池-虚拟015</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block">设备厂家：</span>
-                <span className="text-slate-200 font-mono">华为 / 中兴</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block">业务系统：</span>
-                <span className="text-slate-200 font-mono">CRM / 计费</span>
-              </div>
+              {filterFields.map((field) => (
+                <div key={field.label}>
+                  <span className="text-slate-500 block">{field.label}：</span>
+                  <select
+                    value={field.value}
+                    onChange={(e) => { field.onChange(e.target.value); setCurrentPage(1); }}
+                    className="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-200 focus:outline-none focus:border-sky-500"
+                  >
+                    {field.options.map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -920,6 +939,11 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 text-slate-300">
+                {paginatedList.length === 0 && (
+                  <tr>
+                    <td colSpan={18} className="py-8 px-3 text-center font-sans text-slate-500">无符合筛选条件的预测对象</td>
+                  </tr>
+                )}
                 {paginatedList.map((row) => (
                   <tr key={row.sn} className="hover:bg-slate-800/40">
                     <td className="py-3 px-3 text-slate-400">{row.seq}</td>
@@ -977,13 +1001,13 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
           {/* 分页控制栏 (按表格实际条数计算并带完整翻页) */}
           <div className="flex flex-col sm:flex-row justify-between items-center text-xs text-slate-400 font-mono gap-3 pt-2">
             <div>
-              <span>共{totalItems}条记录 第{currentPage}/{totalPages}页</span>
+              <span>共{totalItems}条记录 第{safePage}/{totalPages}页</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                disabled={currentPage <= 1}
+                disabled={safePage <= 1}
                 className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 rounded border border-slate-700 transition-colors"
                 title="上一页"
               >
@@ -995,7 +1019,7 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
                   key={pageNum}
                   onClick={() => setCurrentPage(pageNum)}
                   className={`w-7 h-7 flex items-center justify-center rounded text-xs transition-colors ${
-                    currentPage === pageNum
+                    safePage === pageNum
                       ? 'bg-sky-500 text-white font-bold shadow-md shadow-sky-500/20'
                       : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700/80'
                   }`}
@@ -1006,14 +1030,14 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
 
               <button
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                disabled={currentPage >= totalPages}
+                disabled={safePage >= totalPages}
                 className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 rounded border border-slate-700 transition-colors"
                 title="下一页"
               >
                 &gt;
               </button>
 
-              <span className="text-slate-400 ml-2">10条/页</span>
+              <span className="text-slate-400 ml-2">{pageSize}条/页</span>
 
               <div className="flex items-center gap-1.5 ml-2">
                 <span>跳至</span>

@@ -297,3 +297,35 @@ export interface PredTrainingItem {
   result: string;
   score: string;
 }
+
+/** 智能预测-故障预测：预测对象记录 */
+export interface FaultPredItem {
+  seq: number;
+  sn: string;
+  regionCategory: string;
+  regionCenter: string;
+  resourcePool: string;
+  pod: string;
+  ip: string;
+  deviceType: string;
+  deviceName: string;
+  status: string;
+  vendor: string;
+  bizSystem: string;
+  os: string;
+  alarmTime: string;
+  alarmLevel: string;
+  alarmTitle: string;
+  alarmBody: string;
+}
+
+/** 智能预测-故障预测：筛选条件（'全部' 表示不过滤该项） */
+export interface FaultPredFilters {
+  regionCategory: string;
+  regionCenter: string;
+  resourcePool: string;
+  pod: string;
+  vendor: string;
+  bizSystem: string;
+  exactQuery: string;
+}
