@@ -329,3 +329,26 @@ export interface FaultPredFilters {
   bizSystem: string;
   exactQuery: string;
 }
+
+/** 数据管理-数据探索：探索任务 */
+export interface ExploreTask {
+  seq: number;
+  name: string;
+  tableName: string;
+  dbName: string;
+  source: string;
+  sampleCount: number;
+  fileName: string;
+  owner: string;
+  status: string;
+  startTime: string;
+  finishTime: string;
+}
+
+/** 数据管理-重大活动日期标注：重大活动 */
+export interface MajorEvent {
+  seq: number;
+  name: string;
+  dateRange: string;
+  desc: string;
+}

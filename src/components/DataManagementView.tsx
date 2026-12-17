@@ -13,6 +13,16 @@ import {
   Edit,
   Eye,
 } from 'lucide-react';
+import {
+  DATA_MGMT_SUB_NAVS,
+  EVENT_TIME_RANGE_DEFAULT,
+  EXPLORE_TASK_LIST,
+  EXPLORE_TIME_RANGE_DEFAULT,
+  MAJOR_EVENT_LIST,
+  filterExploreTasks,
+  filterMajorEvents,
+} from '../data/dataManagement';
+import type { ExploreTask, MajorEvent } from '../types/aiops';
 
 interface DataManagementProps {
   initialSubView?: string;
@@ -44,129 +54,40 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
     setTimeout(() => setToastMsg(null), 3000);
   };
 
-  const subNavs = [
-    { id: 'exploration', label: '数据探索' },
-    { id: 'calendar', label: '重大活动日期标注' },
-  ];
+  const subNavs = DATA_MGMT_SUB_NAVS;
 
   // ==========================================
   // 1. 数据探索 (探索任务列表) 数据 (字段标题与原型完全一致)
   // 任务序号 | 数据名称 | 表名 | 库名 | 数据来源 | 样本数 | 文件名 | 归属对象 | 任务状态 | 开始时间 | 完成时间 | 操作
   // ==========================================
   const [searchDataName, setSearchDataName] = useState('');
-  const [searchTimeRange, setSearchTimeRange] = useState('2026-10-01 至 2026-10-16');
+  const [searchTimeRange, setSearchTimeRange] = useState(EXPLORE_TIME_RANGE_DEFAULT);
+  const [appliedExploreQuery, setAppliedExploreQuery] = useState({ name: '', timeRange: EXPLORE_TIME_RANGE_DEFAULT });
 
-  const [exploreTaskList, setExploreTaskList] = useState([
-    {
-      seq: 1,
-      name: '市场调研分析',
-      tableName: 'survey_data',
-      dbName: 'db_survey',
-      source: '用户上传',
-      sampleCount: 9000,
-      fileName: 'survey.csv',
-      owner: '用户F',
-      status: '执行中',
-      startTime: '2026-10-16 10:30:00',
-      finishTime: '--',
-    },
-    {
-      seq: 2,
-      name: '产品评价分析',
-      tableName: 'product_data',
-      dbName: 'db_product',
-      source: '系统采集',
-      sampleCount: 7000,
-      fileName: 'product.csv',
-      owner: '用户E',
-      status: '已完成',
-      startTime: '2026-10-15 15:00:00',
-      finishTime: '2026-10-15 17:00:00',
-    },
-    {
-      seq: 3,
-      name: '用户行为分析',
-      tableName: 'user_data',
-      dbName: 'db_user',
-      source: '业务埋点',
-      sampleCount: 15000,
-      fileName: 'user.csv',
-      owner: '用户A',
-      status: '已完成',
-      startTime: '2026-10-14 09:10:00',
-      finishTime: '2026-10-14 11:30:00',
-    },
-    {
-      seq: 4,
-      name: '算力节点时序指标质检',
-      tableName: 'metric_timeseries',
-      dbName: 'aiops_tsdb',
-      source: '系统采集',
-      sampleCount: 45000,
-      fileName: 'metrics_raw.parquet',
-      owner: '运维组',
-      status: '已完成',
-      startTime: '2026-10-13 14:00:00',
-      finishTime: '2026-10-13 14:45:00',
-    },
-  ]);
+  const [exploreTaskList] = useState<ExploreTask[]>(EXPLORE_TASK_LIST);
+  const filteredExploreTasks = filterExploreTasks(exploreTaskList, appliedExploreQuery.name, appliedExploreQuery.timeRange);
 
   // ==========================================
   // 2. 重大活动日期标注 (重大活动日期列表) 数据 (字段标题与原型完全一致)
   // 序号 | 重大活动名称 | 日期范围 | 描述 | 操作 (查看、修改、删除)
   // ==========================================
   const [searchEventName, setSearchEventName] = useState('');
-  const [searchEventTime, setSearchEventTime] = useState('2026-01-01 至 2026-12-31');
+  const [searchEventTime, setSearchEventTime] = useState(EVENT_TIME_RANGE_DEFAULT);
+  const [appliedEventQuery, setAppliedEventQuery] = useState({ name: '', timeRange: EVENT_TIME_RANGE_DEFAULT });
   const [selectedEventIds, setSelectedEventIds] = useState<number[]>([1]);
 
-  const [eventList, setEventList] = useState([
-    {
-      seq: 1,
-      name: '国庆节庆祝活动',
-      dateRange: '2026-10-01 至 2026-10-07',
-      desc: '国庆节期间的庆祝和促销活动',
-    },
-    {
-      seq: 2,
-      name: '中秋节团圆活动',
-      dateRange: '2026-09-29 至 2026-10-03',
-      desc: '中秋节期间的家庭团圆活动',
-    },
-    {
-      seq: 3,
-      name: '双十一购物狂欢节',
-      dateRange: '2026-11-11 至 2026-11-12',
-      desc: '双十一期间的大规模购物促销',
-    },
-    {
-      seq: 4,
-      name: '新年倒计时活动',
-      dateRange: '2026-12-31 至 2027-01-01',
-      desc: '新年倒计时庆祝活动',
-    },
-    {
-      seq: 5,
-      name: '春节返乡高峰',
-      dateRange: '2026-01-20 至 2026-02-10',
-      desc: '春节期间的旅客返乡高峰期',
-    },
-    {
-      seq: 6,
-      name: '劳动节假期活动',
-      dateRange: '2026-05-01 至 2026-05-03',
-      desc: '劳动节期间的假期活动',
-    },
-  ]);
+  const [eventList, setEventList] = useState<MajorEvent[]>(MAJOR_EVENT_LIST);
+  const filteredEventList = filterMajorEvents(eventList, appliedEventQuery.name, appliedEventQuery.timeRange);
 
   // 探索任务统计：任务总数、已完成/执行中任务数与样本总数均由任务列表推导
-  const exploreTaskTotal = exploreTaskList.length;
-  const exploreTaskDoneCount = exploreTaskList.filter((t) => t.status === '已完成').length;
-  const exploreTaskRunningCount = exploreTaskList.filter((t) => t.status === '执行中').length;
-  const exploreSampleTotal = exploreTaskList.reduce((sum, t) => sum + t.sampleCount, 0);
+  const exploreTaskTotal = filteredExploreTasks.length;
+  const exploreTaskDoneCount = filteredExploreTasks.filter((t) => t.status === '已完成').length;
+  const exploreTaskRunningCount = filteredExploreTasks.filter((t) => t.status === '执行中').length;
+  const exploreSampleTotal = filteredExploreTasks.reduce((sum, t) => sum + t.sampleCount, 0);
 
   // 重大活动分页：总记录数与总页数由活动列表推导（10 条/页）
   const EVENT_PAGE_SIZE = 10;
-  const eventTotalPages = Math.max(1, Math.ceil(eventList.length / EVENT_PAGE_SIZE));
+  const eventTotalPages = Math.max(1, Math.ceil(filteredEventList.length / EVENT_PAGE_SIZE));
 
   // 新增日期模态框
   const [isNewDateModalOpen, setIsNewDateModalOpen] = useState(false);
@@ -247,12 +168,14 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
                 onChange={(e) => setSearchTimeRange(e.target.value)}
                 className="bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-white font-mono text-xs w-52"
               />
-              <button onClick={() => showToast('已执行数据探索任务查询')} className="px-3.5 py-1 bg-sky-600 text-white rounded font-bold text-xs">
+              <button onClick={() => { setAppliedExploreQuery({ name: searchDataName, timeRange: searchTimeRange }); showToast('已执行数据探索任务查询'); }} className="px-3.5 py-1 bg-sky-600 text-white rounded font-bold text-xs">
                 查询
               </button>
               <button
                 onClick={() => {
                   setSearchDataName('');
+                  setSearchTimeRange(EXPLORE_TIME_RANGE_DEFAULT);
+                  setAppliedExploreQuery({ name: '', timeRange: EXPLORE_TIME_RANGE_DEFAULT });
                   showToast('已重置');
                 }}
                 className="px-3.5 py-1 bg-slate-800 text-slate-300 rounded text-xs"
@@ -282,7 +205,7 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 text-slate-300">
-                {exploreTaskList.map((row) => (
+                {filteredExploreTasks.map((row) => (
                   <tr key={row.seq} className="hover:bg-slate-800/40">
                     <td className="py-3 px-3 text-slate-400">{row.seq}</td>
                     <td className="py-3 px-3 font-sans text-cyan-300 font-bold">{row.name}</td>
@@ -310,6 +233,9 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
                     </td>
                   </tr>
                 ))}
+                {filteredExploreTasks.length === 0 && (
+                  <tr><td colSpan={12} className="py-6 px-3 text-center font-sans text-slate-400">暂无符合条件的探索任务</td></tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -351,12 +277,14 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
                 onChange={(e) => setSearchEventTime(e.target.value)}
                 className="bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-white font-mono text-xs w-52"
               />
-              <button onClick={() => showToast('已执行活动名称查询')} className="px-3.5 py-1 bg-sky-600 text-white rounded font-bold text-xs">
+              <button onClick={() => { setAppliedEventQuery({ name: searchEventName, timeRange: searchEventTime }); showToast('已执行活动名称查询'); }} className="px-3.5 py-1 bg-sky-600 text-white rounded font-bold text-xs">
                 查询
               </button>
               <button
                 onClick={() => {
                   setSearchEventName('');
+                  setSearchEventTime(EVENT_TIME_RANGE_DEFAULT);
+                  setAppliedEventQuery({ name: '', timeRange: EVENT_TIME_RANGE_DEFAULT });
                   showToast('已重置');
                 }}
                 className="px-3.5 py-1 bg-slate-800 text-slate-300 rounded text-xs"
@@ -370,7 +298,7 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
           <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setSelectedEventIds(eventList.map(e => e.seq))}
+                onClick={() => setSelectedEventIds(filteredEventList.map(e => e.seq))}
                 className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg"
               >
                 本页全选
@@ -392,8 +320,8 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
                   <th className="py-3 px-4 w-12 text-center">
                     <input
                       type="checkbox"
-                      checked={selectedEventIds.length === eventList.length}
-                      onChange={(e) => setSelectedEventIds(e.target.checked ? eventList.map(item => item.seq) : [])}
+                      checked={filteredEventList.length > 0 && filteredEventList.every(item => selectedEventIds.includes(item.seq))}
+                      onChange={(e) => setSelectedEventIds(e.target.checked ? filteredEventList.map(item => item.seq) : [])}
                     />
                   </th>
                   <th className="py-3 px-4 font-mono">序号</th>
@@ -404,7 +332,7 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 text-slate-300">
-                {eventList.map((row) => (
+                {filteredEventList.map((row) => (
                   <tr key={row.seq} className="hover:bg-slate-800/40 font-mono">
                     <td className="py-3 px-4 text-center">
                       <input
@@ -443,13 +371,16 @@ export const DataManagementView: React.FC<DataManagementProps> = ({
                     </td>
                   </tr>
                 ))}
+                {filteredEventList.length === 0 && (
+                  <tr><td colSpan={6} className="py-6 px-4 text-center font-sans text-slate-400">暂无符合条件的重大活动</td></tr>
+                )}
               </tbody>
             </table>
           </div>
 
           {/* 分页：总记录数与总页数由活动列表推导（10 条/页） */}
           <div className="flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-3 font-mono">
-            <span>共{eventList.length}条记录 第1/{eventTotalPages}页</span>
+            <span>共{filteredEventList.length}条记录 第1/{eventTotalPages}页</span>
             <div className="flex items-center gap-2">
               <span className="px-2 py-1 bg-slate-800 rounded">10条/页</span>
               <button className="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-300">
