@@ -88,6 +88,41 @@ export interface AlgorithmFamily {
   icon: string;
 }
 
+/** 首页看板：KPI 图标与有利方向配置（告警数、定位时长以下降为有利） */
+export interface OverviewKpiConfig {
+  icon: 'server' | 'cpu' | 'alert' | 'shield' | 'clock';
+  favorableDirection: 'up' | 'down';
+}
+
+/** 首页看板：趋势预测类型页签 */
+export interface OverviewPredictionTab {
+  id: TrendPredictionItem['predictionType'];
+  label: string;
+}
+
+/** 首页看板：Top5 指标选项，factor 为相对基准指标的折算系数 */
+export interface OverviewMetricOption {
+  label: string;
+  factor: number;
+}
+
+/** 首页看板：分类告警趋势的系列配置 */
+export interface OverviewTrendSeries {
+  key: 'anomalyAlerts' | 'regressionAlerts';
+  label: string;
+  color: string;
+  gradientId: string;
+  dotClass: string;
+  textClass: string;
+}
+
+/** 首页看板：监控资源卡片的指标列配置 */
+export interface OverviewResourceColumn {
+  key: 'singleMetricCount' | 'modelCount' | 'managedDevicesCount';
+  label: string;
+  valueClass: string;
+}
+
 export type AlertLevel = '重大告警' | '高级告警' | '中级告警' | '一般告警';
 
 export interface AnomalyAlert {

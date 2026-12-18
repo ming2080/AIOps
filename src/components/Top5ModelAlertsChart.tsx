@@ -10,35 +10,32 @@ import {
   CartesianGrid,
   Cell
 } from 'recharts';
-import { BarChart3, Filter } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
+import {
+  OVERVIEW_TOP5_BAR_COLORS,
+  OVERVIEW_TOP5_BAR_FALLBACK_COLOR,
+  OVERVIEW_TOP5_METRICS,
+  getTop5Categories,
+  getTopModelAlerts,
+} from '../data/overviewDashboard';
 
 interface Top5ModelAlertsChartProps {
   alerts: Top5AlertItem[];
 }
 
 export const Top5ModelAlertsChart: React.FC<Top5ModelAlertsChartProps> = ({ alerts }) => {
-  const [selectedCategory, setSelectedCategory] = useState<'单指标异常检测' | '动态阈值'>(
-    '单指标异常检测'
-  );
-  const [selectedMetric, setSelectedMetric] = useState<'CPU利用率' | '内存利用率' | '带宽利用率'>(
-    'CPU利用率'
+  // 分类页签由数据实际出现的分类推导，指标选项与折算系数见看板配置
+  const categories = getTop5Categories(alerts);
+  const [selectedCategory, setSelectedCategory] = useState<string>(categories[0] ?? '');
+  const [selectedMetric, setSelectedMetric] = useState<string>(
+    OVERVIEW_TOP5_METRICS[0]?.label ?? ''
   );
 
-  // 按所选分类筛选，再按所选指标折算告警数，按告警数降序取前 5 条
-  const filtered = alerts
-    .filter((item) => item.category === selectedCategory)
-    .map((item) => ({
-      ...item,
-      // Add realistic dynamic variation depending on metric
-      alertCount:
-        selectedMetric === 'CPU利用率'
-          ? item.alertCount
-          : selectedMetric === '内存利用率'
-          ? Math.round(item.alertCount * 0.85)
-          : Math.round(item.alertCount * 0.65),
-    }))
-    .sort((a, b) => b.alertCount - a.alertCount)
-    .slice(0, 5);
+  const { items: filtered, total: filteredTotal, topShare } = getTopModelAlerts(
+    alerts,
+    selectedCategory,
+    selectedMetric
+  );
 
   return (
     <div className="bg-slate-900/60 border border-slate-800/90 rounded-2xl p-4 lg:p-5 backdrop-blur-md flex flex-col justify-between h-full min-h-[340px]">
@@ -51,32 +48,25 @@ export const Top5ModelAlertsChart: React.FC<Top5ModelAlertsChartProps> = ({ aler
           </h3>
 
           <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg">
-            <button
-              onClick={() => setSelectedCategory('单指标异常检测')}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                selectedCategory === '单指标异常检测'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              单指标异常检测
-            </button>
-            <button
-              onClick={() => setSelectedCategory('动态阈值')}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                selectedCategory === '动态阈值'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              动态阈值
-            </button>
+            {categories.map((category) => (
+              <button
+                key={category}
+                onClick={() => setSelectedCategory(category)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                  selectedCategory === category
+                    ? 'bg-cyan-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {category}
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Metric Selector Pills */}
         <div className="flex items-center gap-2 mb-3">
-          {(['CPU利用率', '内存利用率', '带宽利用率'] as const).map((m) => (
+          {OVERVIEW_TOP5_METRICS.map((option) => option.label).map((m) => (
             <button
               key={m}
               onClick={() => setSelectedMetric(m)}
@@ -121,7 +111,7 @@ export const Top5ModelAlertsChart: React.FC<Top5ModelAlertsChartProps> = ({ aler
                 {filtered.map((entry, index) => (
                   <Cell
                     key={`bar-${index}`}
-                    fill={index === 0 ? '#38BDF8' : index === 1 ? '#818CF8' : '#334155'}
+                    fill={OVERVIEW_TOP5_BAR_COLORS[index] ?? OVERVIEW_TOP5_BAR_FALLBACK_COLOR}
                   />
                 ))}
               </Bar>
@@ -131,8 +121,12 @@ export const Top5ModelAlertsChart: React.FC<Top5ModelAlertsChartProps> = ({ aler
       </div>
 
       <div className="border-t border-slate-800/80 pt-2 flex items-center justify-between text-[11px] text-slate-400">
-        <span>数据维度: 7 天累计告警</span>
-        <span className="font-mono text-cyan-400">Top1 告警量: {filtered[0] ? `${filtered[0].alertCount} 次` : '—'}</span>
+        <span>
+          {selectedCategory} · 前 {filtered.length} 名合计 {filteredTotal.toLocaleString()} 次
+        </span>
+        <span className="font-mono text-cyan-400">
+          Top1 告警量: {filtered[0] ? `${filtered[0].alertCount} 次（占 ${topShare.toFixed(1)}%）` : '—'}
+        </span>
       </div>
     </div>
   );

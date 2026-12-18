@@ -2,6 +2,7 @@ import React from 'react';
 import { ModelCategoryItem } from '../types/aiops';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { PieChart as PieIcon } from 'lucide-react';
+import { summarizeModelCategories } from '../data/overviewDashboard';
 
 interface ModelDistributionDonutProps {
   categories: ModelCategoryItem[];
@@ -10,12 +11,9 @@ interface ModelDistributionDonutProps {
 export const ModelDistributionDonut: React.FC<ModelDistributionDonutProps> = ({
   categories,
 }) => {
-  // 总数与占比全部由分类数量推导，避免手写总数/占比与数量对不上
-  const totalModels = categories.reduce((sum, cat) => sum + cat.count, 0);
-  const categoriesWithShare = categories.map((cat) => ({
-    ...cat,
-    percentage: totalModels > 0 ? (cat.count / totalModels) * 100 : 0,
-  }));
+  // 总数、逐类占比与占比最高的一类全部由分类数量推导
+  const { total: totalModels, withShare: categoriesWithShare, largest } =
+    summarizeModelCategories(categories);
   return (
     <div className="bg-slate-900/60 border border-slate-800/90 rounded-2xl p-4 lg:p-5 backdrop-blur-md flex flex-col justify-between h-full">
       {/* Header */}
@@ -87,10 +85,23 @@ export const ModelDistributionDonut: React.FC<ModelDistributionDonutProps> = ({
               <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
               <span className="text-slate-300 truncate">{cat.name}</span>
             </div>
-            <span className="font-mono text-slate-400 font-bold shrink-0">{cat.percentage.toFixed(1)}%</span>
+            <span className="font-mono text-slate-400 font-bold shrink-0">
+              {cat.count.toLocaleString()} · {cat.percentage.toFixed(1)}%
+            </span>
           </div>
         ))}
       </div>
+
+      {largest && (
+        <div className="border-t border-slate-800/80 pt-2 mt-3 flex items-center justify-between text-[11px] text-slate-400">
+          <span>
+            占比最高: <span className="text-slate-200">{largest.name}</span>
+          </span>
+          <span className="font-mono text-cyan-400">
+            {largest.count.toLocaleString()} 个 · {largest.percentage.toFixed(1)}%
+          </span>
+        </div>
+      )}
     </div>
   );
 };

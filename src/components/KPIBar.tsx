@@ -1,6 +1,7 @@
 import React from 'react';
 import { KPIItem } from '../types/aiops';
 import { TrendingUp, TrendingDown, Server, Cpu, AlertTriangle, ShieldCheck, Clock } from 'lucide-react';
+import { OVERVIEW_KPI_CONFIG, OVERVIEW_KPI_FALLBACK } from '../data/overviewDashboard';
 
 interface KPIBarProps {
   kpis: KPIItem[];
@@ -8,22 +9,25 @@ interface KPIBarProps {
 }
 
 export const KPIBar: React.FC<KPIBarProps> = ({ kpis, onSelectKpi }) => {
+  // 图标与有利方向由看板配置决定：告警数等指标以下降为有利，颜色随之判断
   const getIcon = (id: string) => {
-    switch (id) {
-      case 'kpi-1':
-        return <Server className="w-5 h-5 text-cyan-400" />;
-      case 'kpi-2':
+    switch ((OVERVIEW_KPI_CONFIG[id] ?? OVERVIEW_KPI_FALLBACK).icon) {
+      case 'cpu':
         return <Cpu className="w-5 h-5 text-indigo-400" />;
-      case 'kpi-3':
+      case 'alert':
         return <AlertTriangle className="w-5 h-5 text-amber-400" />;
-      case 'kpi-4':
+      case 'shield':
         return <ShieldCheck className="w-5 h-5 text-emerald-400" />;
-      case 'kpi-5':
+      case 'clock':
         return <Clock className="w-5 h-5 text-cyan-300" />;
       default:
-        return <Server className="w-5 h-5 text-slate-400" />;
+        return <Server className="w-5 h-5 text-cyan-400" />;
     }
   };
+
+  const isFavorable = (id: string, isUp: boolean) =>
+    (OVERVIEW_KPI_CONFIG[id] ?? OVERVIEW_KPI_FALLBACK).favorableDirection ===
+    (isUp ? 'up' : 'down');
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
@@ -63,17 +67,18 @@ export const KPIBar: React.FC<KPIBarProps> = ({ kpis, onSelectKpi }) => {
               </div>
             ) : (
               <div className="flex items-center gap-1.5 text-xs border-t border-slate-800/60 pt-2">
-                {kpi.isUp ? (
-                  <span className="flex items-center text-emerald-400 font-medium gap-0.5">
+                <span
+                  className={`flex items-center font-medium gap-0.5 ${
+                    isFavorable(kpi.id, kpi.isUp) ? 'text-emerald-400' : 'text-rose-400'
+                  }`}
+                >
+                  {kpi.isUp ? (
                     <TrendingUp className="w-3.5 h-3.5" />
-                    <span className="font-mono">{kpi.changeRate}%</span>
-                  </span>
-                ) : (
-                  <span className="flex items-center text-emerald-400 font-medium gap-0.5">
+                  ) : (
                     <TrendingDown className="w-3.5 h-3.5" />
-                    <span className="font-mono">{kpi.changeRate}%</span>
-                  </span>
-                )}
+                  )}
+                  <span className="font-mono">{kpi.changeRate}%</span>
+                </span>
                 <span className="text-[11px] text-slate-400 truncate">同比上周同期</span>
               </div>
             )}

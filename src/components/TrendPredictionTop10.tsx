@@ -1,6 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { TrendPredictionItem } from '../types/aiops';
-import { TrendingUp, ShieldAlert, Cpu, Filter, ChevronRight } from 'lucide-react';
+import { TrendingUp, Filter } from 'lucide-react';
+import {
+  OVERVIEW_HIGH_RISK_THRESHOLD,
+  OVERVIEW_PREDICTION_TABS,
+  summarizeTrendPredictions,
+} from '../data/overviewDashboard';
 
 interface TrendPredictionTop10Props {
   predictions: TrendPredictionItem[];
@@ -14,32 +19,17 @@ export const TrendPredictionTop10: React.FC<TrendPredictionTop10Props> = ({
   const [activeType, setActiveType] = useState<'fault' | 'capacity' | 'performance'>('fault');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
 
-  // 当前预测类型下的全部预测：分类 pills 与条数由数据推导
-  const typePredictions = useMemo(
-    () => predictions.filter((item) => item.predictionType === activeType),
-    [predictions, activeType],
-  );
-
-  const categories = useMemo(() => {
-    const counts = new Map<string, number>();
-    typePredictions.forEach((item) => {
-      counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
-    });
-    return [{ name: 'ALL', count: typePredictions.length }, ...[...counts.entries()].map(([name, count]) => ({ name, count }))];
-  }, [typePredictions]);
-
   const handleTypeChange = (type: 'fault' | 'capacity' | 'performance') => {
     setActiveType(type);
     setSelectedCategory('ALL');
   };
 
-  // 按风险值降序取前 10 条，标题 Top10 名副其实
-  const filtered = useMemo(() => {
-    const matched = typePredictions.filter(
-      (item) => selectedCategory === 'ALL' || item.category === selectedCategory,
+  // 分类计数、风险降序前 10、高风险条数与平均风险统一由汇总函数推导
+  const { typePredictions, categories, items: filtered, highRiskCount, averageRisk } =
+    useMemo(
+      () => summarizeTrendPredictions(predictions, activeType, selectedCategory),
+      [predictions, activeType, selectedCategory],
     );
-    return [...matched].sort((a, b) => b.riskPercent - a.riskPercent).slice(0, 10);
-  }, [typePredictions, selectedCategory]);
 
   return (
     <div className="bg-slate-900/60 border border-slate-800/90 rounded-2xl p-4 lg:p-5 backdrop-blur-md flex flex-col justify-between h-full min-h-[380px]">
@@ -53,36 +43,19 @@ export const TrendPredictionTop10: React.FC<TrendPredictionTop10Props> = ({
 
           {/* Type Sub-Tabs */}
           <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-lg">
-            <button
-              onClick={() => handleTypeChange('fault')}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                activeType === 'fault'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              网络故障预测
-            </button>
-            <button
-              onClick={() => handleTypeChange('capacity')}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                activeType === 'capacity'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              网络容量预测
-            </button>
-            <button
-              onClick={() => handleTypeChange('performance')}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
-                activeType === 'performance'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              网络性能预测
-            </button>
+            {OVERVIEW_PREDICTION_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => handleTypeChange(tab.id)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors ${
+                  activeType === tab.id
+                    ? 'bg-cyan-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -147,7 +120,7 @@ export const TrendPredictionTop10: React.FC<TrendPredictionTop10Props> = ({
                 <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
-                      item.riskPercent >= 80
+                      item.riskPercent >= OVERVIEW_HIGH_RISK_THRESHOLD
                         ? 'bg-gradient-to-r from-amber-500 to-rose-500'
                         : 'bg-gradient-to-r from-cyan-500 to-indigo-500'
                     }`}
@@ -156,7 +129,9 @@ export const TrendPredictionTop10: React.FC<TrendPredictionTop10Props> = ({
                 </div>
                 <span
                   className={`text-xs font-bold font-mono min-w-[35px] text-right ${
-                    item.riskPercent >= 80 ? 'text-amber-400' : 'text-cyan-400'
+                    item.riskPercent >= OVERVIEW_HIGH_RISK_THRESHOLD
+                      ? 'text-amber-400'
+                      : 'text-cyan-400'
                   }`}
                 >
                   {item.riskPercent}%
@@ -171,7 +146,8 @@ export const TrendPredictionTop10: React.FC<TrendPredictionTop10Props> = ({
       <div className="border-t border-slate-800/80 pt-2.5 mt-2 flex items-center justify-between text-[11px] text-slate-400">
         <span>基于 Transformer-TS 时序算法</span>
         <span>
-          共 {typePredictions.length} 条 · 展示风险最高的 {filtered.length} 条
+          共 {typePredictions.length} 条 · 展示风险最高的 {filtered.length} 条 · 高风险{' '}
+          {highRiskCount} 条 · 平均风险 {averageRisk.toFixed(1)}%
         </span>
         <span className="text-cyan-400">提前 4 小时深度预警</span>
       </div>

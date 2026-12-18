@@ -1,14 +1,18 @@
 import React from 'react';
 import { ResourceMonitorCard } from '../types/aiops';
 import { Server, Network, Layers, Cpu, Radio } from 'lucide-react';
+import {
+  OVERVIEW_RESOURCE_COLUMNS,
+  OVERVIEW_RESOURCE_STATUS,
+  summarizeMonitoredResources,
+} from '../data/overviewDashboard';
 
 interface MonitoredResourcesGridProps {
   resources: ResourceMonitorCard[];
 }
 
 export const MonitoredResourcesGrid: React.FC<MonitoredResourcesGridProps> = ({ resources }) => {
-  const totalModelCount = resources.reduce((sum, res) => sum + res.modelCount, 0);
-  const totalManagedDevices = resources.reduce((sum, res) => sum + res.managedDevicesCount, 0);
+  const summary = summarizeMonitoredResources(resources);
   const getResourceIcon = (type: string) => {
     switch (type) {
       case 'host':
@@ -45,35 +49,36 @@ export const MonitoredResourcesGrid: React.FC<MonitoredResourcesGridProps> = ({ 
                 {getResourceIcon(res.type)}
               </div>
               <span className="text-xs font-bold text-slate-100">{res.title}</span>
+              <span
+                className={`ml-auto px-1.5 py-0.5 rounded border text-[10px] font-medium ${OVERVIEW_RESOURCE_STATUS[res.status].badgeClass}`}
+              >
+                {OVERVIEW_RESOURCE_STATUS[res.status].label}
+              </span>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] border-t border-slate-800/60 pt-2">
-              <div>
-                <span className="text-slate-400 block mb-0.5">单一指标</span>
-                <span className="text-xs font-bold text-cyan-400 font-mono tabular-nums">
-                  {res.singleMetricCount}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 block mb-0.5">模型数</span>
-                <span className="text-xs font-bold text-indigo-400 font-mono tabular-nums">
-                  {res.modelCount.toLocaleString()}
-                </span>
-              </div>
-              <div>
-                <span className="text-slate-400 block mb-0.5">纳管设备</span>
-                <span className="text-xs font-bold text-emerald-400 font-mono tabular-nums">
-                  {res.managedDevicesCount.toLocaleString()}
-                </span>
-              </div>
+              {OVERVIEW_RESOURCE_COLUMNS.map((column) => (
+                <div key={column.key}>
+                  <span className="text-slate-400 block mb-0.5">{column.label}</span>
+                  <span
+                    className={`text-xs font-bold font-mono tabular-nums ${column.valueClass}`}
+                  >
+                    {res[column.key].toLocaleString()}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         ))}
       </div>
 
       <div className="border-t border-slate-800/80 pt-2.5 mt-4 flex items-center justify-between text-[11px] text-slate-400">
-        <span>模型总数 <strong className="text-indigo-400 font-mono">{totalModelCount.toLocaleString()}</strong></span>
-        <span>纳管设备总数 <strong className="text-emerald-400 font-mono">{totalManagedDevices.toLocaleString()}</strong></span>
+        <span>模型总数 <strong className="text-indigo-400 font-mono">{summary.totalModels.toLocaleString()}</strong></span>
+        <span>单一指标 <strong className="text-cyan-400 font-mono">{summary.totalSingleMetrics.toLocaleString()}</strong></span>
+        <span>纳管设备总数 <strong className="text-emerald-400 font-mono">{summary.totalDevices.toLocaleString()}</strong></span>
+        <span className={summary.abnormalCount > 0 ? 'text-amber-300' : undefined}>
+          异常分类 {summary.abnormalCount} 个
+        </span>
       </div>
     </div>
   );
