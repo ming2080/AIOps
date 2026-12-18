@@ -1,26 +1,29 @@
 import React, { useState } from 'react';
 import { Brain, Lock, User, Eye, EyeOff, ShieldCheck, Sparkles, ArrowRight, Check } from 'lucide-react';
+import { APP_SHELL_CONFIG } from '../data/appShell';
+
+const LOGIN = APP_SHELL_CONFIG.login;
 
 interface LoginPageProps {
   onLogin: (username: string) => void;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('******');
+  const [username, setUsername] = useState(LOGIN.defaultUsername);
+  const [password, setPassword] = useState(LOGIN.defaultPassword);
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [rememberMe, setRememberMe] = useState(LOGIN.defaultRememberMe);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim()) {
-      setErrorMsg('请输入登录账号');
+      setErrorMsg(LOGIN.emptyUsernameMessage);
       return;
     }
     if (!password) {
-      setErrorMsg('请输入登录密码');
+      setErrorMsg(LOGIN.emptyPasswordMessage);
       return;
     }
 
@@ -31,12 +34,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
     setTimeout(() => {
       setIsLoading(false);
       onLogin(username);
-    }, 800);
+    }, LOGIN.loginDelayMs);
   };
 
   const handleQuickFill = () => {
-    setUsername('admin');
-    setPassword('aiops2026');
+    setUsername(LOGIN.demoUsername);
+    setPassword(LOGIN.demoPassword);
     setErrorMsg('');
   };
 
@@ -66,10 +69,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
               <Brain className="w-8 h-8 animate-pulse" />
             </div>
             <h1 className="text-2xl font-black tracking-tight text-white flex items-center justify-center gap-2">
-              DeepBrain AIOps
+              {LOGIN.title}
             </h1>
             <p className="text-xs text-slate-400">
-              数智运维总览平台 · 企业级智能运维控制台
+              {LOGIN.subtitle}
             </p>
           </div>
 
@@ -85,7 +88,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
             {/* Account Field */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300 block">
-                账号 / 用户名
+                {LOGIN.usernameLabel}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -95,7 +98,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="请输入运维账号或邮箱"
+                  placeholder={LOGIN.usernamePlaceholder}
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 transition-all font-mono"
                 />
               </div>
@@ -104,7 +107,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
             {/* Password Field */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-300 block">
-                密码
+                {LOGIN.passwordLabel}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
@@ -114,7 +117,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="请输入登录密码"
+                  placeholder={LOGIN.passwordPlaceholder}
                   className="w-full pl-10 pr-10 py-2.5 bg-slate-950/80 border border-slate-700/80 rounded-xl text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/50 transition-all font-mono"
                 />
                 <button
@@ -136,7 +139,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="rounded bg-slate-950 border-slate-700 text-cyan-500 focus:ring-0 focus:ring-offset-0"
                 />
-                <span>记住账号</span>
+                <span>{LOGIN.rememberLabel}</span>
               </label>
 
               <button
@@ -144,7 +147,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                 onClick={handleQuickFill}
                 className="text-cyan-400 hover:text-cyan-300 hover:underline font-medium"
               >
-                一键填入演示账号
+                {LOGIN.quickFillLabel}
               </button>
             </div>
 
@@ -157,11 +160,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
               {isLoading ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>正在安全登录...</span>
+                  <span>{LOGIN.loadingLabel}</span>
                 </>
               ) : (
                 <>
-                  <span>立即登录平台</span>
+                  <span>{LOGIN.submitLabel}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -171,13 +174,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
           {/* Footer Security Badge */}
           <div className="pt-4 border-t border-slate-800/80 flex items-center justify-center gap-2 text-[11px] text-slate-500">
             <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>企业级 SSO 身份验证与安全防御已启用</span>
+            <span>{LOGIN.securityBadge}</span>
           </div>
         </div>
 
         {/* Bottom copyright */}
         <p className="text-center text-[11px] text-slate-600 mt-6 font-mono">
-          © 2026 DeepBrain AIOps System. All rights reserved.
+          {LOGIN.copyright}
         </p>
       </div>
     </div>

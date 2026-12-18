@@ -42,14 +42,17 @@ import {
 } from './mock/aiopsData';
 
 import { CapabilityNode, AlgorithmFamily, NotificationItem } from './types/aiops';
+import { APP_SHELL_CONFIG } from './data/appShell';
+
+const APP_DEFAULTS = APP_SHELL_CONFIG.defaults;
 
 export default function App() {
   // Auth state
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
-  const [currentUser, setCurrentUser] = useState<string>('admin');
+  const [currentUser, setCurrentUser] = useState<string>(APP_DEFAULTS.currentUser);
 
   const handleLogin = (userAccount: string) => {
-    setCurrentUser(userAccount || 'admin');
+    setCurrentUser(userAccount || APP_DEFAULTS.currentUser);
     setIsLoggedIn(true);
   };
 
@@ -57,14 +60,14 @@ export default function App() {
     setIsLoggedIn(false);
   };
 
-  const [activeTab, setActiveTab] = useState<string>('overview');
-  const [modelingSubView, setModelingSubView] = useState<string>('models');
-  const [anomalySubView, setAnomalySubView] = useState<string>('anomaly_hall');
-  const [diagnosisSubView, setDiagnosisSubView] = useState<string>('alert_mgmt');
-  const [predictionSubView, setPredictionSubView] = useState<string>('fault_prediction');
-  const [mlopsSubView, setMlopsSubView] = useState<string>('model_version_mgmt');
-  const [dataSubView, setDataSubView] = useState<string>('exploration');
-  const [isLiveMode, setIsLiveMode] = useState<boolean>(true);
+  const [activeTab, setActiveTab] = useState<string>(APP_DEFAULTS.activeTab);
+  const [modelingSubView, setModelingSubView] = useState<string>(APP_DEFAULTS.subViews.modeling);
+  const [anomalySubView, setAnomalySubView] = useState<string>(APP_DEFAULTS.subViews.anomaly);
+  const [diagnosisSubView, setDiagnosisSubView] = useState<string>(APP_DEFAULTS.subViews.diagnosis);
+  const [predictionSubView, setPredictionSubView] = useState<string>(APP_DEFAULTS.subViews.prediction);
+  const [mlopsSubView, setMlopsSubView] = useState<string>(APP_DEFAULTS.subViews.mlops);
+  const [dataSubView, setDataSubView] = useState<string>(APP_DEFAULTS.subViews.data);
+  const [isLiveMode, setIsLiveMode] = useState<boolean>(APP_DEFAULTS.isLiveMode);
 
   // Data states
   const [kpis, setKpis] = useState(INITIAL_KPIS);

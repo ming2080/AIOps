@@ -14,6 +14,18 @@ import {
   PanelLeftOpen,
   Box,
 } from 'lucide-react';
+import { APP_SHELL_CONFIG } from '../data/appShell';
+import type { NavIconName } from '../types/aiops';
+
+const NAV_ICONS: Record<NavIconName, typeof Activity> = {
+  activity: Activity,
+  cpu: Cpu,
+  shieldAlert: ShieldAlert,
+  stethoscope: Stethoscope,
+  trendingUp: TrendingUp,
+  gitBranch: GitBranch,
+  database: Database,
+};
 
 interface SidebarProps {
   activeTab: string;
@@ -28,86 +40,7 @@ interface SidebarProps {
   };
 }
 
-export const NAV_ITEMS = [
-  { id: 'overview', label: '总览', icon: Activity },
-  {
-    id: 'modeling',
-    label: 'AI建模管理',
-    icon: Cpu,
-    subItems: [
-      { id: 'project', label: '创建模型工程' },
-      { id: 'training', label: '训练中心' },
-      { id: 'models', label: '模型库与算法库' },
-      { id: 'exploration', label: '数据探索' },
-      { id: 'calendar', label: '重大活动日期标注' },
-    ],
-  },
-  {
-    id: 'anomaly',
-    label: '异常发现',
-    icon: ShieldAlert,
-    subItems: [
-      { id: 'anomaly_hall', label: '异常发现统计大厅' },
-      { id: 'metric_anomaly', label: '指标异常发现' },
-      { id: 'model_board', label: '模型看板' },
-      { id: 'dynamic_threshold_report', label: '动态阈值报告' },
-      { id: 'single_metric_report', label: '单指标异常检测报告' },
-      { id: 'multi_metric_report', label: '多指标异常检测报告' },
-      { id: 'metric_scenario_report', label: '指标异常发现报告(场景)' },
-      { id: 'dynamic_alarm_config', label: '动态阈值告警配置' },
-      { id: 'dynamic_alarm_general_config', label: '动态阈值告警配置(通用配置)' },
-    ],
-  },
-  {
-    id: 'diagnosis',
-    label: '故障诊断',
-    icon: Stethoscope,
-    subItems: [
-      { id: 'alert_mgmt', label: '告警管理' },
-      { id: 'alert_convergence', label: '告警收敛' },
-      { id: 'fault_trace', label: '故障溯源分析' },
-      { id: 'demarcation', label: '定界定位' },
-      { id: 'demarcation_table', label: '定界定位（表格）' },
-      { id: 'root_cause_analysis', label: '故障根因分析' },
-      { id: 'root_cause_table', label: '故障根因分析(表格)' },
-      { id: 'rule_base', label: '根因规则库' },
-      { id: 'rule_base_simplified', label: '根因规则库(简化)' },
-    ],
-  },
-  {
-    id: 'prediction',
-    label: '智能预测',
-    icon: TrendingUp,
-    subItems: [
-      { id: 'fault_prediction', label: '故障预测' },
-      { id: 'ai_fault_report', label: 'AI故障预测报告' },
-      { id: 'perf_metric_prediction', label: '性能指标预测' },
-      { id: 'single_metric_pred_report', label: '单指标预测报告' },
-      { id: 'overall_metric_pred_report', label: '指标整体预测报告' },
-    ],
-  },
-  {
-    id: 'mlops',
-    label: 'MLOps',
-    icon: GitBranch,
-    subItems: [
-      { id: 'model_version_mgmt', label: '模型版本管理' },
-      { id: 'model_snapshot', label: '模型快照' },
-      { id: 'version_history', label: '模型版本变更历史' },
-      { id: 'model_perf_monitor', label: '模型性能监控' },
-      { id: 'degraded_model_monitor', label: '劣化模型监控' },
-    ],
-  },
-  {
-    id: 'data',
-    label: '数据管理',
-    icon: Database,
-    subItems: [
-      { id: 'exploration', label: '数据探索' },
-      { id: 'calendar', label: '重大活动日期标注' },
-    ],
-  },
-];
+export const NAV_ITEMS = APP_SHELL_CONFIG.navItems;
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
@@ -115,14 +48,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentSubViews,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [expandedTabs, setExpandedTabs] = useState<Record<string, boolean>>({
-    modeling: true,
-    anomaly: true,
-    diagnosis: true,
-    prediction: true,
-    mlops: true,
-    data: true,
-  });
+  // 默认展开状态由导航配置推导：带子项的一级菜单默认展开
+  const [expandedTabs, setExpandedTabs] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      NAV_ITEMS.filter((item) => item.subItems && item.subItems.length > 0).map((item) => [
+        item.id,
+        true,
+      ])
+    )
+  );
 
   const toggleTabExpand = (tabId: string) => {
     setExpandedTabs((prev) => ({
@@ -140,7 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Navigation List */}
       <div className="overflow-y-auto py-4 px-2 space-y-1.5 custom-scrollbar">
         {NAV_ITEMS.map((item) => {
-          const IconComponent = item.icon;
+          const IconComponent = NAV_ICONS[item.icon];
           const isActiveTab = activeTab === item.id;
           const isExpanded = expandedTabs[item.id] ?? false;
           const hasSubItems = Boolean(item.subItems && item.subItems.length > 0);
@@ -230,7 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ) : (
             <>
               <PanelLeftClose className="w-4 h-4 text-cyan-400" />
-              <span>收起侧边栏</span>
+              <span>{APP_SHELL_CONFIG.sidebarCollapseLabel}</span>
             </>
           )}
         </button>

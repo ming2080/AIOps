@@ -9,6 +9,9 @@ import {
   Activity,
   ShieldCheck,
 } from 'lucide-react';
+import { APP_SHELL_CONFIG } from '../data/appShell';
+
+const HEADER = APP_SHELL_CONFIG.header;
 
 interface HeaderProps {
   isLiveMode: boolean;
@@ -58,15 +61,15 @@ export const Header: React.FC<HeaderProps> = ({
               href="#"
               className="text-lg font-bold tracking-tight text-white flex items-center gap-2 whitespace-nowrap"
             >
-              <span>DeepBrain</span>
+              <span>{HEADER.brandName}</span>
               <span className="text-cyan-400 font-normal text-sm bg-cyan-950/80 border border-cyan-800/60 px-2 py-0.5 rounded-md">
-                AIOps 数智运维
+                {HEADER.brandBadge}
               </span>
             </a>
           </div>
           <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/50 text-xs text-emerald-400">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-            <span>系统推理正常</span>
+            <span>{HEADER.statusLabel}</span>
           </div>
         </div>
 
@@ -78,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white shadow-md shadow-indigo-500/20 transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-cyan-200" />
-            <span>AI根因助手</span>
+            <span>{HEADER.aiAssistantLabel}</span>
           </button>
 
           {/* Live Stream Simulation Toggle */}
@@ -89,16 +92,16 @@ export const Header: React.FC<HeaderProps> = ({
                 ? 'bg-cyan-950/80 border-cyan-500/50 text-cyan-300'
                 : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-300'
             }`}
-            title="切换动态实时演算"
+            title={HEADER.liveToggleTitle}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLiveMode ? 'animate-spin text-cyan-400' : ''}`} />
-            <span className="hidden sm:inline">{isLiveMode ? '实时推演中' : '静态展示'}</span>
+            <span className="hidden sm:inline">{isLiveMode ? HEADER.liveModeLabel : HEADER.staticModeLabel}</span>
           </button>
 
           {/* Clock */}
           <div className="hidden md:flex items-center gap-1.5 text-xs font-mono text-slate-400 bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800/80">
             <Clock className="w-3.5 h-3.5 text-slate-500" />
-            <span>{timeString || '2026-10-15 23:47:31'}</span>
+            <span>{timeString || HEADER.clockFallback}</span>
           </div>
 
           {/* User Account & Logout */}
@@ -112,7 +115,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   onClick={onLogout}
                   className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-900 rounded-lg transition-colors cursor-pointer"
-                  title="退出登录"
+                  title={HEADER.logoutTitle}
                 >
                   <LogOut className="w-4 h-4" />
                 </button>

@@ -352,3 +352,89 @@ export interface MajorEvent {
   dateRange: string;
   desc: string;
 }
+
+
+/** 应用外壳：侧边导航图标名（图标组件由侧边栏按名映射） */
+export type NavIconName =
+  | 'activity'
+  | 'cpu'
+  | 'shieldAlert'
+  | 'stethoscope'
+  | 'trendingUp'
+  | 'gitBranch'
+  | 'database';
+
+/** 应用外壳：侧边导航子项 */
+export interface NavSubItemConfig {
+  id: string;
+  label: string;
+}
+
+/** 应用外壳：侧边导航一级项 */
+export interface NavItemConfig {
+  id: string;
+  label: string;
+  icon: NavIconName;
+  subItems?: NavSubItemConfig[];
+}
+
+/** 应用外壳：登录页配置 */
+export interface LoginConfig {
+  title: string;
+  subtitle: string;
+  defaultUsername: string;
+  defaultPassword: string;
+  defaultRememberMe: boolean;
+  demoUsername: string;
+  demoPassword: string;
+  loginDelayMs: number;
+  emptyUsernameMessage: string;
+  emptyPasswordMessage: string;
+  usernameLabel: string;
+  usernamePlaceholder: string;
+  passwordLabel: string;
+  passwordPlaceholder: string;
+  rememberLabel: string;
+  quickFillLabel: string;
+  loadingLabel: string;
+  submitLabel: string;
+  securityBadge: string;
+  copyright: string;
+}
+
+/** 应用外壳：顶栏配置 */
+export interface HeaderConfig {
+  brandName: string;
+  brandBadge: string;
+  statusLabel: string;
+  aiAssistantLabel: string;
+  liveModeLabel: string;
+  staticModeLabel: string;
+  liveToggleTitle: string;
+  clockFallback: string;
+  logoutTitle: string;
+}
+
+/** 应用外壳：应用默认状态 */
+export interface AppDefaultsConfig {
+  currentUser: string;
+  activeTab: string;
+  subViews: {
+    modeling: string;
+    anomaly: string;
+    diagnosis: string;
+    prediction: string;
+    mlops: string;
+    data: string;
+  };
+  isLiveMode: boolean;
+}
+
+/** 应用外壳：整体配置（登录、顶栏、侧边导航与默认状态共用一份） */
+export interface AppShellConfig {
+  login: LoginConfig;
+  header: HeaderConfig;
+  navItems: NavItemConfig[];
+  sidebarCollapseLabel: string;
+  defaults: AppDefaultsConfig;
+}
