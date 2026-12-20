@@ -43,6 +43,11 @@ import {
 
 import { CapabilityNode, AlgorithmFamily, NotificationItem } from './types/aiops';
 import { APP_SHELL_CONFIG } from './data/appShell';
+import {
+  getKnowledgeNodeCount,
+  getKnowledgeRuleCount,
+  summarizeAlgorithmFamilies,
+} from './data/capabilityOverview';
 
 const APP_DEFAULTS = APP_SHELL_CONFIG.defaults;
 
@@ -73,12 +78,13 @@ export default function App() {
   const [kpis, setKpis] = useState(INITIAL_KPIS);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
 
-  // 知识图谱关联规则数由能力节点数据推导，供算法族矩阵底部展示，不再手写
-  const knowledgeRuleCount = Number(
-    CAPABILITY_NODES.find((n) => n.id === 'cap-knowledge-graph')?.metrics.find(
-      (m) => m.label === '规则数'
-    )?.value ?? 0
-  );
+  // 知识图谱规则数/节点数由能力节点数据推导，供算法族矩阵与页脚展示，不再手写
+  const knowledgeRuleCount = getKnowledgeRuleCount(CAPABILITY_NODES);
+  const knowledgeNodeCount = getKnowledgeNodeCount(CAPABILITY_NODES);
+  // 算法族在用模型合计供详情弹窗推导单族占比；纳管设备数与收敛率供诊断报告引用
+  const familySummary = summarizeAlgorithmFamilies(ALGORITHM_FAMILIES);
+  const managedDevices = kpis.find((kpi) => kpi.id === 'kpi-1')?.value.toString();
+  const convergenceRate = kpis.find((kpi) => kpi.id === 'kpi-4')?.value.toString();
 
   // Modals / Drawers
   const [selectedNode, setSelectedNode] = useState<CapabilityNode | null>(null);
@@ -353,7 +359,7 @@ export default function App() {
           <div className="flex items-center gap-4 text-slate-400">
             <span>建模引擎 v4.2.0</span>
             <span>·</span>
-            <span>图谱节点: 256</span>
+            <span>图谱节点: {knowledgeNodeCount.toLocaleString()}</span>
             <span>·</span>
             <span>推演延迟: &lt; 0.8s</span>
           </div>
@@ -362,11 +368,17 @@ export default function App() {
 
       {/* Modals & Drawers */}
       <NodeDetailModal node={selectedNode} onClose={() => setSelectedNode(null)} />
-      <AlgorithmFamilyModal family={selectedFamily} onClose={() => setSelectedFamily(null)} />
+      <AlgorithmFamilyModal
+        family={selectedFamily}
+        totalActiveModels={familySummary.totalActiveModels}
+        onClose={() => setSelectedFamily(null)}
+      />
       <AIDiagnosticDrawer
         isOpen={isAIDrawerOpen}
         onClose={() => setIsAIDrawerOpen(false)}
         selectedAlert={selectedAlertForDiag}
+        managedDevices={managedDevices}
+        convergenceRate={convergenceRate}
       />
     </div>
   );

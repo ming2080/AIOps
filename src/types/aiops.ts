@@ -78,6 +78,15 @@ export interface ClassifiedTrendPoint {
   regressionAlerts: number; // 回归预测模型告警数
 }
 
+/** 算法族图标名（图标组件由各组件按名映射，数据层只存名称） */
+export type FamilyIconName =
+  | 'Brain'
+  | 'Sparkles'
+  | 'Activity'
+  | 'ShieldAlert'
+  | 'Boxes'
+  | 'Cpu';
+
 export interface AlgorithmFamily {
   id: string;
   name: string;
@@ -85,7 +94,7 @@ export interface AlgorithmFamily {
   modelTypes: string[];
   activeCount: number;
   accuracy: string;
-  icon: string;
+  icon: FamilyIconName;
 }
 
 /** 首页看板：KPI 图标与有利方向配置（告警数、定位时长以下降为有利） */
@@ -472,4 +481,89 @@ export interface AppShellConfig {
   navItems: NavItemConfig[];
   sidebarCollapseLabel: string;
   defaults: AppDefaultsConfig;
+}
+
+
+/** 能力图谱：节点状态展示配置（文案、徽标与图例配色、图标名共用一份） */
+export interface CapabilityStatusConfig {
+  status: CapabilityStatus;
+  label: string;
+  badgeClass: string;
+  dotClass: string;
+  icon: 'check' | 'clock' | 'compass';
+}
+
+/** 能力图谱：节点图标名（图标组件由图谱组件按名映射） */
+export type CapabilityIconName =
+  | 'layers'
+  | 'cpu'
+  | 'alertTriangle'
+  | 'trendingUp'
+  | 'bellRing'
+  | 'gitGraph'
+  | 'zap'
+  | 'rotateCcw'
+  | 'search'
+  | 'checkCircle'
+  | 'compass';
+
+/** 能力图谱：布局中的一个节点位（节点 id + 图标），顺序即展示顺序 */
+export interface CapabilityLayoutItem {
+  nodeId: string;
+  icon: CapabilityIconName;
+}
+
+/** 能力图谱：节点分类文案 */
+export type CapabilityCategoryLabel = Record<CapabilityNode['category'], string>;
+
+/** 能力图谱汇总：全部由节点数据推导 */
+export interface CapabilitySummary {
+  total: number;
+  byStatus: Record<CapabilityStatus, number>;
+  /** 已建节点占比（百分比，保留一位小数） */
+  builtRatio: number;
+  foundationCount: number;
+  scenarioCount: number;
+  totalActiveModels: number;
+  totalSubModules: number;
+  /** 去重后的负责团队数 */
+  ownerCount: number;
+}
+
+/** 算法族汇总：全部由算法族数据推导 */
+export interface AlgorithmFamilySummary {
+  totalActiveModels: number;
+  modelTypeCount: number;
+  /** 各族准确率均值（百分比数值，保留一位小数；无可解析准确率时为 0） */
+  averageAccuracy: number;
+  topByActive: AlgorithmFamily | null;
+  topByAccuracy: AlgorithmFamily | null;
+}
+
+/** AI 诊断抽屉：文案、推演参数与报告模板参数共用一份配置 */
+export interface DiagnosticAssistantConfig {
+  title: string;
+  subtitle: string;
+  lockedTargetLabel: string;
+  runLabel: string;
+  runningLabel: string;
+  placeholder: string;
+  /** 模拟推演耗时（毫秒） */
+  diagnoseDelayMs: number;
+  /** 告警诊断报告模板参数 */
+  alertReport: {
+    matchedFamily: string;
+    upstreamGateway: string;
+    upstreamEventTime: string;
+    upstreamCpuPercent: number;
+    actions: string[];
+    selfHealingRatePercent: number;
+  };
+  /** 全局诊断报告模板参数（纳管设备数与收敛率由调用方按 KPI 传入） */
+  globalReport: {
+    forecastDevice: string;
+    forecastHours: number;
+    forecastProbabilityPercent: number;
+    suggestion: string;
+  };
 }

@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { AlgorithmFamily } from '../types/aiops';
+import type { AlgorithmFamily, FamilyIconName } from '../types/aiops';
+import {
+  ALGORITHM_FAMILY_LABELS,
+  FAMILY_ICON_CLASS,
+  familyActiveShare,
+  summarizeAlgorithmFamilies,
+} from '../data/capabilityOverview';
 import { Brain, Cpu, Sparkles, Activity, ShieldAlert, Boxes, ChevronRight, Info } from 'lucide-react';
 
 interface AlgorithmFamilyBrainProps {
@@ -9,32 +15,30 @@ interface AlgorithmFamilyBrainProps {
   knowledgeRuleCount: number;
 }
 
+/** 数据中的图标名到图标组件的映射（配色见 FAMILY_ICON_CLASS） */
+const FAMILY_ICONS: Record<FamilyIconName, React.FC<{ className?: string }>> = {
+  Brain,
+  Sparkles,
+  Activity,
+  ShieldAlert,
+  Boxes,
+  Cpu,
+};
+
 export const AlgorithmFamilyBrain: React.FC<AlgorithmFamilyBrainProps> = ({
   families,
   onSelectFamily,
   knowledgeRuleCount,
 }) => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const labels = ALGORITHM_FAMILY_LABELS;
 
-  // 算法族在用模型总数由各族 activeCount 求和推导，替代手写数字
-  const totalActiveModels = families.reduce((sum, family) => sum + family.activeCount, 0);
+  // 在用模型合计、平均准确率、模型架构数与最高准确率一族全部由算法族数据推导
+  const summary = summarizeAlgorithmFamilies(families);
 
-  const getFamilyIcon = (id: string) => {
-    switch (id) {
-      case 'algo-conan':
-        return <Brain className="w-5 h-5 text-cyan-400" />;
-      case 'algo-prophecy':
-        return <Sparkles className="w-5 h-5 text-indigo-400" />;
-      case 'algo-neuron':
-        return <Activity className="w-5 h-5 text-emerald-400" />;
-      case 'noah':
-      case 'algo-noah':
-        return <ShieldAlert className="w-5 h-5 text-amber-400" />;
-      case 'algo-hewu':
-        return <Boxes className="w-5 h-5 text-cyan-300" />;
-      default:
-        return <Cpu className="w-5 h-5 text-slate-400" />;
-    }
+  const getFamilyIcon = (family: AlgorithmFamily) => {
+    const Icon = FAMILY_ICONS[family.icon] ?? Cpu;
+    return <Icon className={`w-5 h-5 ${FAMILY_ICON_CLASS[family.icon] ?? FAMILY_ICON_CLASS.Cpu}`} />;
   };
 
   return (
@@ -48,9 +52,9 @@ export const AlgorithmFamilyBrain: React.FC<AlgorithmFamilyBrainProps> = ({
         <div>
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Brain className="w-4 h-4 text-cyan-400" />
-            AI 算法族矩阵与智能大脑
+            {labels.title}
           </h3>
-          <p className="text-[11px] text-slate-400">点击算法节点展开底层算法模型与推理树</p>
+          <p className="text-[11px] text-slate-400">{labels.subtitle}</p>
         </div>
         <span className="text-[11px] font-mono text-cyan-400 bg-cyan-950/80 border border-cyan-800/60 px-2.5 py-1 rounded-md">
           {families.length} 核心算法族
@@ -66,8 +70,14 @@ export const AlgorithmFamilyBrain: React.FC<AlgorithmFamilyBrainProps> = ({
 
           <div className="flex flex-col items-center justify-center text-center p-2">
             <Brain className="w-10 h-10 text-cyan-300 animate-pulse mb-1" />
-            <span className="text-xs font-bold text-white tracking-wider">DeepBrain</span>
-            <span className="text-[10px] text-cyan-400 font-mono">推理协同中心</span>
+            <span className="text-xs font-bold text-white tracking-wider">{labels.centerName}</span>
+            <span className="text-[10px] text-cyan-400 font-mono">{labels.centerSubtitle}</span>
+            {summary.topByAccuracy && (
+              <span className="text-[10px] text-slate-400 mt-1">
+                最高{labels.accuracy} {summary.topByAccuracy.name.replace('算法族', '')}{' '}
+                {summary.topByAccuracy.accuracy}
+              </span>
+            )}
           </div>
         </div>
 
@@ -92,6 +102,7 @@ export const AlgorithmFamilyBrain: React.FC<AlgorithmFamilyBrainProps> = ({
                 onMouseEnter={() => setHoveredId(family.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 onClick={() => onSelectFamily(family)}
+                title={`${family.name}：${labels.activeModels} ${family.activeCount} 个（${labels.activeShare} ${familyActiveShare(family, summary.totalActiveModels)}%），${family.modelTypes.length} 种${labels.modelTypes}`}
                 className="absolute pointer-events-auto cursor-pointer group"
               >
                 <div
@@ -102,14 +113,15 @@ export const AlgorithmFamilyBrain: React.FC<AlgorithmFamilyBrainProps> = ({
                   }`}
                 >
                   <div className="p-1.5 rounded-lg bg-slate-900 border border-slate-800">
-                    {getFamilyIcon(family.id)}
+                    {getFamilyIcon(family)}
                   </div>
                   <div className="text-left whitespace-nowrap">
                     <span className="text-xs font-bold text-white block group-hover:text-cyan-300 transition-colors">
                       {family.name}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">
-                      准确率 <span className="text-emerald-400 font-bold">{family.accuracy}</span>
+                      {labels.accuracy} <span className="text-emerald-400 font-bold">{family.accuracy}</span>
+                      <span className="text-slate-600"> · {labels.activeShare} {familyActiveShare(family, summary.totalActiveModels)}%</span>
                     </span>
                   </div>
                 </div>
@@ -121,17 +133,22 @@ export const AlgorithmFamilyBrain: React.FC<AlgorithmFamilyBrainProps> = ({
 
       {/* Footer Info Banner */}
       <div className="relative z-10 border-t border-slate-800/80 pt-3 flex items-center justify-between text-xs text-slate-400">
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5 flex-wrap">
           <Info className="w-3.5 h-3.5 text-cyan-400" />
-          在用模型: <span className="font-mono text-white font-bold">{totalActiveModels.toLocaleString()} 个</span>
+          {labels.activeModels}: <span className="font-mono text-white font-bold">{summary.totalActiveModels.toLocaleString()} 个</span>
           <span className="text-slate-600">·</span>
-          知识图谱关联规则: <span className="font-mono text-white font-bold">{knowledgeRuleCount.toLocaleString()} 条</span>
+          {labels.knowledgeRules}: <span className="font-mono text-white font-bold">{knowledgeRuleCount.toLocaleString()} 条</span>
+          <span className="text-slate-600">·</span>
+          {labels.averageAccuracy}: <span className="font-mono text-white font-bold">{summary.averageAccuracy}%</span>
+          <span className="text-slate-600">·</span>
+          {labels.modelTypes}: <span className="font-mono text-white font-bold">{summary.modelTypeCount} 种</span>
         </span>
         <button
-          onClick={() => onSelectFamily(families[0])}
-          className="text-cyan-400 hover:text-cyan-300 font-medium flex items-center gap-1 text-xs transition-colors"
+          onClick={() => families[0] && onSelectFamily(families[0])}
+          disabled={families.length === 0}
+          className="text-cyan-400 hover:text-cyan-300 font-medium flex items-center gap-1 text-xs transition-colors disabled:opacity-40 shrink-0"
         >
-          <span>算法族大地图</span>
+          <span>{labels.mapEntry}</span>
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
