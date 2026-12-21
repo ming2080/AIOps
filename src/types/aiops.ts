@@ -165,6 +165,37 @@ export interface ModelStatusStat {
   failed?: boolean;
 }
 
+/** 告警级别配色：图例圆点与列表徽标共用同一份配置 */
+export interface AlertLevelStyle {
+  level: AlertLevel;
+  dotClass: string;
+  badgeClass: string;
+}
+
+/** 异常发现统计大厅 KPI 卡：模型数卡不写 value，由模型状态分布求和推导 */
+export interface AnomalyHallKpi {
+  key: 'yesterdayAlerts' | 'monitoredMetrics' | 'managedDevices' | 'modelCount' | 'modelCalls';
+  label: string;
+  value?: number;
+  icon: 'bell' | 'activity' | 'server' | 'cpu' | 'boxes';
+  tone: 'rose' | 'sky';
+  bounce?: boolean;
+}
+
+/** 模型 Top 卡表格行 */
+export interface ModelTopRow {
+  metric: string;
+  resId: string;
+  resType: string;
+}
+
+/** 模型 Top 卡：标题中的 TopN 由 rows 条数推导，summary 为卡内两项汇总 */
+export interface ModelTopCard {
+  titlePrefix: string;
+  summary: { label: string; value: string }[];
+  rows: ModelTopRow[];
+}
+
 /** AI故障预测报告：近7日每日预测故障数与告警数 */
 export interface FaultPredictionDay {
   date: string;

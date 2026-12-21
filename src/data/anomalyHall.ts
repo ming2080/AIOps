@@ -1,4 +1,12 @@
-import type { AlertLevel, AnomalyAlert, AnomalyTrendDay, ModelStatusStat } from '../types/aiops';
+import type {
+  AlertLevel,
+  AlertLevelStyle,
+  AnomalyAlert,
+  AnomalyHallKpi,
+  AnomalyTrendDay,
+  ModelStatusStat,
+  ModelTopCard,
+} from '../types/aiops';
 
 /** 异常检测：每日告警趋势（10.01–10.16） */
 export const ALERT_TREND_DAYS: AnomalyTrendDay[] = [
@@ -314,4 +322,103 @@ export const DYNAMIC_MODEL_STATUS: ModelStatusStat[] = [
 /** 模型状态分布合计，即模型总数 */
 export function sumModelStatusCount(stats: ModelStatusStat[]): number {
   return stats.reduce((sum, s) => sum + s.count, 0);
+}
+
+/** 告警级别配色：趋势图图例圆点与最新告警徽标共用 */
+export const ALERT_LEVEL_STYLES: AlertLevelStyle[] = [
+  { level: '重大告警', dotClass: 'bg-rose-500', badgeClass: 'bg-rose-950 border border-rose-800 text-rose-400' },
+  { level: '高级告警', dotClass: 'bg-amber-500', badgeClass: 'bg-amber-950 border border-amber-800 text-amber-400' },
+  { level: '中级告警', dotClass: 'bg-yellow-400', badgeClass: 'bg-yellow-950 border border-yellow-800 text-yellow-300' },
+  { level: '一般告警', dotClass: 'bg-sky-400', badgeClass: 'bg-sky-950 border border-sky-800 text-sky-300' },
+];
+
+/** 异常检测：KPI 卡（模型数由 ANOMALY_MODEL_STATUS 求和推导，不在此写死） */
+export const ANOMALY_KPIS: AnomalyHallKpi[] = [
+  { key: 'yesterdayAlerts', label: '昨日告警数', value: 203, icon: 'bell', tone: 'rose', bounce: true },
+  { key: 'monitoredMetrics', label: '监控指标数', value: 35, icon: 'activity', tone: 'sky' },
+  { key: 'managedDevices', label: '纳管设备数', value: 352, icon: 'server', tone: 'sky' },
+  { key: 'modelCount', label: '模型数', icon: 'cpu', tone: 'sky' },
+  { key: 'modelCalls', label: '模型调用总数', value: 2365, icon: 'boxes', tone: 'sky' },
+];
+
+/** 动态阈值：KPI 卡（模型数由 DYNAMIC_MODEL_STATUS 求和推导，不在此写死） */
+export const DYNAMIC_KPIS: AnomalyHallKpi[] = [
+  { key: 'yesterdayAlerts', label: '昨日告警数', value: 263, icon: 'bell', tone: 'rose' },
+  { key: 'monitoredMetrics', label: '监控指标数', value: 35, icon: 'activity', tone: 'sky' },
+  { key: 'managedDevices', label: '纳管设备数', value: 225, icon: 'server', tone: 'sky' },
+  { key: 'modelCount', label: '模型数', icon: 'cpu', tone: 'sky' },
+  { key: 'modelCalls', label: '模型调用总数', value: 2651, icon: 'boxes', tone: 'sky' },
+];
+
+/** 异常检测：告警总数 */
+export const ANOMALY_ALERT_TOTAL = 35568;
+
+/** 动态阈值：告警总数 */
+export const DYNAMIC_ALERT_TOTAL = 28950;
+
+/** 异常检测：模型监控时长与近7天告警数 Top 卡 */
+export const ANOMALY_MODEL_TOP_CARDS: ModelTopCard[] = [
+  {
+    titlePrefix: '模型监控时长',
+    summary: [
+      { label: '监控时长', value: '87 天' },
+      { label: '启用时间', value: '2026.08.19' },
+    ],
+    rows: [
+      { metric: 'cpu_rate_percent', resId: 'RES-SDN-001', resType: 'SDN' },
+      { metric: 'memory_usage_ratio', resId: 'RES-SRV-008', resType: 'Server' },
+      { metric: 'traffic_latency_ms', resId: 'RES-GW-012', resType: 'Gateway' },
+    ],
+  },
+  {
+    titlePrefix: '模型近7天告警数',
+    summary: [
+      { label: '告警数', value: '898' },
+      { label: '告警率', value: '6 %' },
+    ],
+    rows: [
+      { metric: 'cpu_rate_percent', resId: 'RES-SDN-001', resType: 'SDN' },
+      { metric: 'interface_drop_packets', resId: 'RES-SW-004', resType: 'Switch' },
+      { metric: 'disk_io_wait', resId: 'RES-STOR-002', resType: 'Storage' },
+    ],
+  },
+];
+
+/** 动态阈值：模型监控时长与近7天告警数 Top 卡 */
+export const DYNAMIC_MODEL_TOP_CARDS: ModelTopCard[] = [
+  {
+    titlePrefix: '模型监控时长',
+    summary: [
+      { label: '监控时长', value: '65 天' },
+      { label: '启用时间', value: '2026.09.01' },
+    ],
+    rows: [
+      { metric: 'cpu_usage_dynamic_threshold', resId: 'RES-SDN-002', resType: 'SDN' },
+      { metric: 'mem_dynamic_baseline', resId: 'RES-SRV-005', resType: 'Server' },
+      { metric: 'bandwidth_dynamic_wave', resId: 'RES-GW-003', resType: 'Gateway' },
+    ],
+  },
+  {
+    titlePrefix: '模型近7天告警数',
+    summary: [
+      { label: '告警数', value: '520' },
+      { label: '告警率', value: '4 %' },
+    ],
+    rows: [
+      { metric: 'cpu_usage_dynamic_threshold', resId: 'RES-SDN-002', resType: 'SDN' },
+      { metric: 'interface_drop_packets', resId: 'RES-SW-008', resType: 'Switch' },
+      { metric: 'disk_iops_dynamic', resId: 'RES-STOR-005', resType: 'Storage' },
+    ],
+  },
+];
+
+/** 趋势柱高百分比：按区间内单日告警最大值归一，最高柱占 88% */
+export function trendBarHeightPercent(days: AnomalyTrendDay[], alert: number): number {
+  const max = Math.max(...days.map((d) => d.alert), 1);
+  return (alert / max) * 88;
+}
+
+/** 最新告警的检测日期（取 checkTime 最大值的日期部分），供页头推演日期推导 */
+export function latestAlertDate(alerts: AnomalyAlert[]): string {
+  return alerts.reduce((latest, a) => (a.checkTime > latest ? a.checkTime : latest), '').slice(0, 10);
 }
