@@ -598,3 +598,78 @@ export interface DiagnosticAssistantConfig {
     suggestion: string;
   };
 }
+
+/** 指标异常发现：模型类型 */
+export type MetricAnomalyModelType = 'single' | 'dynamic' | 'multi';
+
+/** 指标异常发现：筛选对象指标模型记录 */
+export interface MetricAnomalyItem {
+  sn: string;
+  regionCategory: string;
+  regionCenter: string;
+  resourcePool: string;
+  pod: string;
+  mgmtIp: string;
+  bizIp: string;
+  deviceModel: string;
+  deviceName: string;
+  vendor: string;
+  bizSystem?: string;
+  osType?: string;
+  osVersion?: string;
+  modelType: MetricAnomalyModelType;
+}
+
+/** 指标异常发现：五维筛选条件（'ALL' 表示不过滤该项） */
+export interface MetricAnomalyFilters {
+  regionCategory: string;
+  regionCenter: string;
+  resourcePool: string;
+  pod: string;
+  vendor: string;
+}
+
+/** 指标异常发现：模型页签配置（默认筛选随页签切换一并生效） */
+export interface MetricAnomalyTab {
+  id: MetricAnomalyModelType;
+  label: string;
+  algorithmLabel: string;
+  engineLabel: string;
+  defaultFilters: MetricAnomalyFilters;
+}
+
+/** 指标异常发现：报告统计周期选项（未选时按默认天数推导） */
+export interface MetricAnomalyPeriodOption {
+  value: string;
+  label: string;
+  days: number;
+}
+
+/** 指标异常发现：精确查询方式（all 为未选方式时三字段任一命中） */
+export type MetricAnomalySearchMode = 'all' | 'sn' | 'ip' | 'name';
+
+export interface MetricAnomalySearchModeOption {
+  id: MetricAnomalySearchMode;
+  label: string;
+}
+
+/** 指标异常发现：筛选结果汇总，全部由传入记录推导 */
+export interface MetricAnomalySummary {
+  total: number;
+  vendorCount: number;
+  resourcePoolCount: number;
+  podCount: number;
+  bizSystemFilled: number;
+  /** 业务系统已标注占比（百分比，保留一位小数；无记录时为 0） */
+  bizSystemRate: number;
+  topVendor: { name: string; count: number } | null;
+}
+
+/** 指标异常发现：AI 诊断报告模板参数（检测点数按每日点数与周期天数推导） */
+export interface MetricAnomalyReportConfig {
+  checkTime: string;
+  outlierNoisePercent: number;
+  checkPointsPerDay: number;
+  outlierPoints: number;
+  confidencePercent: number;
+}
