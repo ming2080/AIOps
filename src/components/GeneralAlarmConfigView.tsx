@@ -1,147 +1,47 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Plus, Trash2, X, Settings2 } from 'lucide-react';
 import {
-  Plus,
-  Trash2,
-  CheckCircle2,
-  AlertTriangle,
-  X,
-  Sliders,
-  Clock,
-  Settings2,
-} from 'lucide-react';
-
-interface GeneralAlarmConfigItem {
-  id: number;
-  name: string;
-  createTime: string;
-  lowScope: string;
-  midScope: string;
-  highScope: string;
-  majorScope: string;
-  status: '已启用' | '待启用';
-}
-
-// 配置分页：每页条数固定，总记录数与总页数由配置列表长度推导，页码按钮取前 5 页
-const CONFIG_PAGE_SIZE = 10;
-
-const INITIAL_GENERAL_CONFIGS: GeneralAlarmConfigItem[] = [
-  {
-    id: 1,
-    name: '高密度服务器_CPU温度离群检测',
-    createTime: '2026-10-16 15:20:00',
-    lowScope: '72°C',
-    midScope: '82°C',
-    highScope: '90°C',
-    majorScope: '98°C',
-    status: '已启用',
-  },
-  {
-    id: 2,
-    name: '核心存储阵列_IOPS抖动阈值预警',
-    createTime: '2026-10-16 14:45:00',
-    lowScope: '+15%',
-    midScope: '+30%',
-    highScope: '+50%',
-    majorScope: '+80%',
-    status: '已启用',
-  },
-  {
-    id: 3,
-    name: 'GPU算力节点_显存利用率异常检测',
-    createTime: '2026-10-16 14:10:00',
-    lowScope: '80%',
-    midScope: '88%',
-    highScope: '94%',
-    majorScope: '99%',
-    status: '已启用',
-  },
-  {
-    id: 4,
-    name: 'IDC机房水冷系统_流量陡降监测',
-    createTime: '2026-10-16 13:30:00',
-    lowScope: '<18 L/min',
-    midScope: '<15 L/min',
-    highScope: '<11 L/min',
-    majorScope: '<7 L/min',
-    status: '已启用',
-  },
-  {
-    id: 5,
-    name: '5G边缘网关_丢包率升高告警',
-    createTime: '2026-10-16 12:50:00',
-    lowScope: '>1.5%',
-    midScope: '>3.0%',
-    highScope: '>5.0%',
-    majorScope: '>10.0%',
-    status: '待启用',
-  },
-  {
-    id: 6,
-    name: '核心交换机_端口吞吐量偏低分析',
-    createTime: '2026-10-16 11:40:00',
-    lowScope: '<20 Gbps',
-    midScope: '<15 Gbps',
-    highScope: '<10 Gbps',
-    majorScope: '<5 Gbps',
-    status: '已启用',
-  },
-  {
-    id: 7,
-    name: 'AI推理加速卡_功耗激增安全监控',
-    createTime: '2026-10-16 10:15:00',
-    lowScope: '280W',
-    midScope: '320W',
-    highScope: '360W',
-    majorScope: '400W',
-    status: '待启用',
-  },
-  {
-    id: 8,
-    name: '工业机器人关节_扭矩震荡告警',
-    createTime: '2026-10-15 17:05:00',
-    lowScope: '45 N·m',
-    midScope: '60 N·m',
-    highScope: '75 N·m',
-    majorScope: '90 N·m',
-    status: '已启用',
-  },
-  {
-    id: 9,
-    name: '高压变电站_绝缘气体压力监测',
-    createTime: '2026-10-15 15:25:00',
-    lowScope: '<5.8 bar',
-    midScope: '<5.2 bar',
-    highScope: '<4.6 bar',
-    majorScope: '<4.0 bar',
-    status: '已启用',
-  },
-  {
-    id: 10,
-    name: '分布式数据库_响应时延突增预警',
-    createTime: '2026-10-15 11:10:00',
-    lowScope: '>35ms',
-    midScope: '>80ms',
-    highScope: '>150ms',
-    majorScope: '>300ms',
-    status: '待启用',
-  },
-];
+  GENERAL_ALARM_FORM_DEFAULTS,
+  GENERAL_ALARM_PAGE_SIZE,
+  GENERAL_ALARM_SCOPE_FIELDS,
+  GENERAL_ALARM_STATUS_OPTIONS,
+  INITIAL_GENERAL_CONFIGS,
+  filterGeneralAlarmConfigs,
+  summarizeGeneralAlarmConfigs,
+  type GeneralAlarmStatusFilter,
+} from '../data/generalAlarmConfig';
+import type { GeneralAlarmConfigItem, GeneralAlarmStatus } from '../types/aiops';
+import { AlarmConfigSummaryBar } from './AlarmConfigSummaryBar';
+import { GeneralAlarmFilterRow } from './GeneralAlarmFilterRow';
 
 export const GeneralAlarmConfigView: React.FC = () => {
   const [configList, setConfigList] = useState<GeneralAlarmConfigItem[]>(INITIAL_GENERAL_CONFIGS);
+  const [keyword, setKeyword] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<GeneralAlarmStatusFilter>('ALL');
 
-  // 分页脚注由配置列表长度推导（新增/删除后自动更新）
-  const configTotalPages = Math.max(1, Math.ceil(configList.length / CONFIG_PAGE_SIZE));
+  // 筛选后列表与汇总联动：关键字/状态真实过滤，汇总与分页均由筛选后数据推导
+  const filteredConfigs = useMemo(
+    () => filterGeneralAlarmConfigs(configList, keyword, statusFilter),
+    [configList, keyword, statusFilter],
+  );
+  const summary = useMemo(() => summarizeGeneralAlarmConfigs(configList), [configList]);
+  const filteredSummary = useMemo(
+    () => summarizeGeneralAlarmConfigs(filteredConfigs),
+    [filteredConfigs],
+  );
+
+  // 分页脚注由筛选后列表长度推导（新增/删除/筛选后自动更新）
+  const configTotalPages = Math.max(1, Math.ceil(filteredConfigs.length / GENERAL_ALARM_PAGE_SIZE));
   const configVisiblePages = Array.from({ length: Math.min(5, configTotalPages) }, (_, i) => i + 1);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
 
   // New item form state
   const [newName, setNewName] = useState<string>('');
-  const [newLow, setNewLow] = useState<string>('70%');
-  const [newMid, setNewMid] = useState<string>('80%');
-  const [newHigh, setNewHigh] = useState<string>('90%');
-  const [newMajor, setNewMajor] = useState<string>('95%');
-  const [newStatus, setNewStatus] = useState<'已启用' | '待启用'>('已启用');
+  const [newLow, setNewLow] = useState<string>(GENERAL_ALARM_FORM_DEFAULTS.lowScope);
+  const [newMid, setNewMid] = useState<string>(GENERAL_ALARM_FORM_DEFAULTS.midScope);
+  const [newHigh, setNewHigh] = useState<string>(GENERAL_ALARM_FORM_DEFAULTS.highScope);
+  const [newMajor, setNewMajor] = useState<string>(GENERAL_ALARM_FORM_DEFAULTS.majorScope);
+  const [newStatus, setNewStatus] = useState<GeneralAlarmStatus>(GENERAL_ALARM_FORM_DEFAULTS.status);
 
   // Toggle item status
   const handleToggleStatus = (id: number) => {
@@ -171,7 +71,7 @@ export const GeneralAlarmConfigView: React.FC = () => {
     const newItem: GeneralAlarmConfigItem = {
       id: Date.now(),
       name: newName.trim(),
-      createTime: '2026-10-16 15:00:00',
+      createTime: GENERAL_ALARM_FORM_DEFAULTS.createTime,
       lowScope: newLow,
       midScope: newMid,
       highScope: newHigh,
@@ -203,6 +103,29 @@ export const GeneralAlarmConfigView: React.FC = () => {
           </button>
         </div>
 
+        <AlarmConfigSummaryBar
+          items={[
+            { label: '配置总数', value: `${summary.total} 条`, hint: `筛选后 ${filteredSummary.total} 条` },
+            { label: '已启用', value: `${summary.enabled} 条`, hint: `启用率 ${summary.enabledRate}%` },
+            { label: '待启用', value: `${summary.pending} 条`, hint: `筛选后已启用 ${filteredSummary.enabled} 条` },
+            { label: '最近创建时间', value: summary.latestCreateTime ?? '—' },
+          ]}
+        />
+
+        <GeneralAlarmFilterRow
+          keyword={keyword}
+          onKeywordChange={setKeyword}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          statusCounts={{ '已启用': summary.enabled, '待启用': summary.pending }}
+          filteredCount={filteredConfigs.length}
+          totalCount={configList.length}
+          onReset={() => {
+            setKeyword('');
+            setStatusFilter('ALL');
+          }}
+        />
+
         {/* CONFIG TABLE */}
         <div className="overflow-x-auto border border-slate-800 rounded-lg bg-slate-950/60 mt-2">
           <table className="w-full text-left border-collapse">
@@ -211,32 +134,29 @@ export const GeneralAlarmConfigView: React.FC = () => {
                 <th className="py-3 px-4 text-center w-16 whitespace-nowrap">序号</th>
                 <th className="py-3 px-4 whitespace-nowrap">配置名称</th>
                 <th className="py-3 px-4 whitespace-nowrap">创建时间</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">低级告警范围</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">中级告警范围</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">高级告警范围</th>
-                <th className="py-3 px-4 text-center whitespace-nowrap">重大告警范围</th>
+                {GENERAL_ALARM_SCOPE_FIELDS.map((field) => (
+                  <th key={field.key} className="py-3 px-4 text-center whitespace-nowrap">
+                    {field.label}
+                  </th>
+                ))}
                 <th className="py-3 px-4 text-center whitespace-nowrap">状态</th>
                 <th className="py-3 px-4 text-center whitespace-nowrap">操作</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-slate-300">
-              {configList.map((row, idx) => (
+              {filteredConfigs.map((row, idx) => (
                 <tr key={row.id} className="hover:bg-slate-800/40 transition-colors">
                   <td className="py-3 px-4 text-center font-mono text-slate-400">{idx + 1}</td>
                   <td className="py-3 px-4 font-medium text-slate-200 whitespace-nowrap">{row.name}</td>
                   <td className="py-3 px-4 font-mono text-slate-400 whitespace-nowrap">{row.createTime}</td>
-                  <td className="py-3 px-4 text-center font-mono text-sky-300 whitespace-nowrap">
-                    {row.lowScope}
-                  </td>
-                  <td className="py-3 px-4 text-center font-mono text-yellow-300 whitespace-nowrap">
-                    {row.midScope}
-                  </td>
-                  <td className="py-3 px-4 text-center font-mono text-amber-300 whitespace-nowrap">
-                    {row.highScope}
-                  </td>
-                  <td className="py-3 px-4 text-center font-mono text-rose-300 whitespace-nowrap">
-                    {row.majorScope}
-                  </td>
+                  {GENERAL_ALARM_SCOPE_FIELDS.map((field) => (
+                    <td
+                      key={field.key}
+                      className={`py-3 px-4 text-center font-mono whitespace-nowrap ${field.textClass}`}
+                    >
+                      {row[field.key]}
+                    </td>
+                  ))}
                   <td className="py-3 px-4 text-center whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5 font-medium">
                       <span
@@ -275,6 +195,13 @@ export const GeneralAlarmConfigView: React.FC = () => {
                   </td>
                 </tr>
               ))}
+              {filteredConfigs.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="py-8 px-4 text-center text-slate-500">
+                    没有符合筛选条件的配置，请调整关键字或状态后重试
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -282,7 +209,7 @@ export const GeneralAlarmConfigView: React.FC = () => {
         {/* BOTTOM PAGINATION */}
         <div className="flex flex-wrap items-center justify-end gap-4 pt-3 border-t border-slate-800/80">
           <div className="flex items-center gap-3 text-xs text-slate-400 font-mono">
-            <span>共 {configList.length} 条记录 第 1/{configTotalPages} 页</span>
+            <span>共 {filteredConfigs.length} 条记录 第 1/{configTotalPages} 页</span>
             <div className="flex items-center gap-1">
               <button className="w-7 h-7 flex items-center justify-center rounded border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">
                 &lt;
@@ -358,53 +285,45 @@ export const GeneralAlarmConfigView: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="font-medium text-slate-300">低级告警范围</label>
-                  <input
-                    type="text"
-                    value={newLow}
-                    onChange={(e) => setNewLow(e.target.value)}
-                    className="bg-slate-950 border border-slate-700 text-slate-200 rounded p-2 font-mono"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-medium text-slate-300">中级告警范围</label>
-                  <input
-                    type="text"
-                    value={newMid}
-                    onChange={(e) => setNewMid(e.target.value)}
-                    className="bg-slate-950 border border-slate-700 text-slate-200 rounded p-2 font-mono"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-medium text-slate-300">高级告警范围</label>
-                  <input
-                    type="text"
-                    value={newHigh}
-                    onChange={(e) => setNewHigh(e.target.value)}
-                    className="bg-slate-950 border border-slate-700 text-slate-200 rounded p-2 font-mono"
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className="font-medium text-slate-300">重大告警范围</label>
-                  <input
-                    type="text"
-                    value={newMajor}
-                    onChange={(e) => setNewMajor(e.target.value)}
-                    className="bg-slate-950 border border-slate-700 text-slate-200 rounded p-2 font-mono"
-                  />
-                </div>
+                {GENERAL_ALARM_SCOPE_FIELDS.map((field) => {
+                  const scopeValues = {
+                    lowScope: newLow,
+                    midScope: newMid,
+                    highScope: newHigh,
+                    majorScope: newMajor,
+                  };
+                  const scopeSetters = {
+                    lowScope: setNewLow,
+                    midScope: setNewMid,
+                    highScope: setNewHigh,
+                    majorScope: setNewMajor,
+                  };
+                  return (
+                    <div key={field.key} className="flex flex-col gap-1">
+                      <label className="font-medium text-slate-300">{field.label}</label>
+                      <input
+                        type="text"
+                        value={scopeValues[field.key]}
+                        onChange={(e) => scopeSetters[field.key](e.target.value)}
+                        className="bg-slate-950 border border-slate-700 text-slate-200 rounded p-2 font-mono"
+                      />
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="flex flex-col gap-1">
                 <label className="font-medium text-slate-300">初始状态</label>
                 <select
                   value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value as '已启用' | '待启用')}
+                  onChange={(e) => setNewStatus(e.target.value as GeneralAlarmStatus)}
                   className="bg-slate-950 border border-slate-700 text-slate-200 rounded p-2"
                 >
-                  <option value="已启用">已启用</option>
-                  <option value="待启用">待启用</option>
+                  {GENERAL_ALARM_STATUS_OPTIONS.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

@@ -2,363 +2,96 @@ import React, { useState, useMemo } from 'react';
 import {
   Search,
   RotateCcw,
-  Activity,
-  ChevronRight,
   ChevronDown,
   Server,
   Network,
   Sliders,
   X,
   CheckCircle2,
-  AlertTriangle,
-  Bell,
   Settings,
   Eye,
   FileText,
 } from 'lucide-react';
 import { ModelBoardView } from './ModelBoardView';
-
-interface AlarmConfigItem {
-  id: number;
-  sn: string;
-  regionCategory: string;
-  regionCenter: string;
-  resourcePool: string;
-  pod: string;
-  mgmtIp: string;
-  deviceType: 'server' | 'edge-node' | 'switch' | 'router';
-  deviceName: string;
-  vendor: string;
-  bizSystem: string;
-  osSystem: string;
-  monitoredMetricCount: number;
-  alarmLevel: '重大告警' | '高级告警' | '警告告警' | '提示告警';
-  cpuUpperThreshold: number;
-  cpuLowerThreshold: number;
-  iowaitThreshold: number;
-  isEnabled: boolean;
-}
-
-// 配置分页：每页条数固定，总记录数与总页数由筛选后列表长度推导，页码按钮取前 5 页
-const CONFIG_PAGE_SIZE = 10;
-
-const ALARM_CONFIG_DATASET: AlarmConfigItem[] = [
-  {
-    id: 1,
-    sn: 'SN-46567',
-    regionCategory: '省级IT云',
-    regionCenter: '华北二',
-    resourcePool: '呼池',
-    pod: '呼池-虚拟015',
-    mgmtIp: '220.10.51.15',
-    deviceType: 'server',
-    deviceName: 'PC-001',
-    vendor: 'BMC',
-    bizSystem: 'IT云运维中心',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 8,
-    alarmLevel: '重大告警',
-    cpuUpperThreshold: 85,
-    cpuLowerThreshold: 15,
-    iowaitThreshold: 30,
-    isEnabled: true,
-  },
-  {
-    id: 2,
-    sn: 'SN-8379952',
-    regionCategory: '省级IT云',
-    regionCenter: '华北三',
-    resourcePool: '京池',
-    pod: '京池-虚拟023',
-    mgmtIp: '220.10.52.23',
-    deviceType: 'server',
-    deviceName: 'PC-002',
-    vendor: 'HUAWEI',
-    bizSystem: '核心数据库集群',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 6,
-    alarmLevel: '高级告警',
-    cpuUpperThreshold: 80,
-    cpuLowerThreshold: 10,
-    iowaitThreshold: 25,
-    isEnabled: true,
-  },
-  {
-    id: 3,
-    sn: 'SN-775589',
-    regionCategory: '地市级边缘云',
-    regionCenter: '华东一',
-    resourcePool: '上海池',
-    pod: '上海-边缘001',
-    mgmtIp: '192.168.10.101',
-    deviceType: 'edge-node',
-    deviceName: 'Edge-01',
-    vendor: 'DELL',
-    bizSystem: '边缘AI音视频转码',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 5,
-    alarmLevel: '警告告警',
-    cpuUpperThreshold: 90,
-    cpuLowerThreshold: 20,
-    iowaitThreshold: 40,
-    isEnabled: true,
-  },
-  {
-    id: 4,
-    sn: 'SN-912045',
-    regionCategory: '省级IT云',
-    regionCenter: '华南一',
-    resourcePool: '深圳池',
-    pod: '深圳-虚拟045',
-    mgmtIp: '220.10.53.45',
-    deviceType: 'server',
-    deviceName: 'PC-003',
-    vendor: '3COM',
-    bizSystem: '高并发API网关',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 9,
-    alarmLevel: '重大告警',
-    cpuUpperThreshold: 88,
-    cpuLowerThreshold: 12,
-    iowaitThreshold: 35,
-    isEnabled: true,
-  },
-  {
-    id: 5,
-    sn: 'SN-654210',
-    regionCategory: '地市级边缘云',
-    regionCenter: '华中一',
-    resourcePool: '武汉池',
-    pod: '武汉-边缘002',
-    mgmtIp: '192.168.11.202',
-    deviceType: 'edge-node',
-    deviceName: 'Edge-02',
-    vendor: 'A10',
-    bizSystem: '智慧城市视频安防',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 4,
-    alarmLevel: '提示告警',
-    cpuUpperThreshold: 75,
-    cpuLowerThreshold: 10,
-    iowaitThreshold: 20,
-    isEnabled: false,
-  },
-  {
-    id: 6,
-    sn: 'SN-330876',
-    regionCategory: '省级IT云',
-    regionCenter: '西北一',
-    resourcePool: '兰州池',
-    pod: '兰州-虚拟018',
-    mgmtIp: '220.10.54.18',
-    deviceType: 'server',
-    deviceName: 'PC-004',
-    vendor: 'BEA',
-    bizSystem: '分布式海量数据湖',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 7,
-    alarmLevel: '警告告警',
-    cpuUpperThreshold: 82,
-    cpuLowerThreshold: 18,
-    iowaitThreshold: 28,
-    isEnabled: true,
-  },
-  {
-    id: 7,
-    sn: 'SN-789123',
-    regionCategory: '省级IT云',
-    regionCenter: '华北一',
-    resourcePool: '天津池',
-    pod: '天津-虚拟030',
-    mgmtIp: '220.10.55.30',
-    deviceType: 'server',
-    deviceName: 'PC-005',
-    vendor: 'BMC',
-    bizSystem: '云资源智能调度引擎',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 6,
-    alarmLevel: '高级告警',
-    cpuUpperThreshold: 85,
-    cpuLowerThreshold: 15,
-    iowaitThreshold: 30,
-    isEnabled: true,
-  },
-  {
-    id: 8,
-    sn: 'SN-441029',
-    regionCategory: '地市级边缘云',
-    regionCenter: '西南一',
-    resourcePool: '成都池',
-    pod: '成都-边缘003',
-    mgmtIp: '192.168.12.103',
-    deviceType: 'edge-node',
-    deviceName: 'Edge-03',
-    vendor: 'HUAWEI',
-    bizSystem: '工业IoT数据遥测网关',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 4,
-    alarmLevel: '提示告警',
-    cpuUpperThreshold: 78,
-    cpuLowerThreshold: 10,
-    iowaitThreshold: 22,
-    isEnabled: true,
-  },
-  {
-    id: 9,
-    sn: 'SN-552034',
-    regionCategory: '省级IT云',
-    regionCenter: '华东二',
-    resourcePool: '杭州池',
-    pod: '杭州-虚拟028',
-    mgmtIp: '220.10.56.28',
-    deviceType: 'server',
-    deviceName: 'PC-006',
-    vendor: 'DELL',
-    bizSystem: '微服务网关路由中心',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 8,
-    alarmLevel: '重大告警',
-    cpuUpperThreshold: 90,
-    cpuLowerThreshold: 10,
-    iowaitThreshold: 38,
-    isEnabled: true,
-  },
-  {
-    id: 10,
-    sn: 'SN-884412',
-    regionCategory: '一级资源池',
-    regionCenter: '东北',
-    resourcePool: '沈阳池',
-    pod: '沈阳-虚拟009',
-    mgmtIp: '220.10.57.12',
-    deviceType: 'server',
-    deviceName: 'PC-007',
-    vendor: '3COM',
-    bizSystem: '核心财务分布式账本',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 5,
-    alarmLevel: '警告告警',
-    cpuUpperThreshold: 80,
-    cpuLowerThreshold: 15,
-    iowaitThreshold: 25,
-    isEnabled: true,
-  },
-  {
-    id: 11,
-    sn: 'SN-993188',
-    regionCategory: '省级IT云',
-    regionCenter: '华中',
-    resourcePool: '长沙池',
-    pod: '长沙-虚拟012',
-    mgmtIp: '220.10.58.19',
-    deviceType: 'server',
-    deviceName: 'PC-008',
-    vendor: 'HUAWEI',
-    bizSystem: 'AI超算训练集群节点',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 10,
-    alarmLevel: '重大告警',
-    cpuUpperThreshold: 95,
-    cpuLowerThreshold: 5,
-    iowaitThreshold: 50,
-    isEnabled: true,
-  },
-  {
-    id: 12,
-    sn: 'SN-114820',
-    regionCategory: '地市级边缘云',
-    regionCenter: '华南一',
-    resourcePool: '广州池',
-    pod: '广州-边缘008',
-    mgmtIp: '192.168.13.88',
-    deviceType: 'edge-node',
-    deviceName: 'Edge-04',
-    vendor: 'A10',
-    bizSystem: '5G车联网低延迟算力',
-    osSystem: 'Linux 78.6.0.0',
-    monitoredMetricCount: 6,
-    alarmLevel: '高级告警',
-    cpuUpperThreshold: 86,
-    cpuLowerThreshold: 12,
-    iowaitThreshold: 28,
-    isEnabled: true,
-  },
-];
+import {
+  ALARM_CONFIG_DATASET,
+  DYNAMIC_ALARM_CATEGORIES,
+  DYNAMIC_ALARM_CENTERS,
+  DYNAMIC_ALARM_DEFAULTS,
+  DYNAMIC_ALARM_LEVEL_OPTIONS,
+  DYNAMIC_ALARM_METRICS,
+  DYNAMIC_ALARM_PAGE_SIZE,
+  DYNAMIC_ALARM_PODS,
+  DYNAMIC_ALARM_POOLS,
+  DYNAMIC_ALARM_SEARCH_OPTIONS,
+  DYNAMIC_ALARM_VENDORS,
+  filterDynamicAlarmConfigs,
+  summarizeDynamicAlarmConfigs,
+} from '../data/dynamicAlarmConfig';
+import type {
+  DynamicAlarmConfigItem,
+  DynamicAlarmLevel,
+  DynamicAlarmSearchType,
+} from '../types/aiops';
+import { AlarmConfigSummaryBar } from './AlarmConfigSummaryBar';
 
 export const DynamicAlarmConfigView: React.FC = () => {
   // Left object category tree state
   const [objectCategory, setObjectCategory] = useState<'host' | 'network'>('host');
 
   // Multi-select or single-select filter tags
-  const [selectedMetrics, setSelectedMetrics] = useState<string[]>(['主机CPU利用率']);
-  const [selectedCategory, setSelectedCategory] = useState<string>('省级IT云');
-  const [selectedCenter, setSelectedCenter] = useState<string>('华北二');
-  const [selectedPool, setSelectedPool] = useState<string>('呼池');
-  const [selectedPod, setSelectedPod] = useState<string>('呼池-虚拟015');
-  const [selectedVendor, setSelectedVendor] = useState<string>('BMC');
+  const [selectedMetrics, setSelectedMetrics] = useState<string[]>(DYNAMIC_ALARM_DEFAULTS.metrics);
+  const [selectedCategory, setSelectedCategory] = useState<string>(DYNAMIC_ALARM_DEFAULTS.category);
+  const [selectedCenter, setSelectedCenter] = useState<string>(DYNAMIC_ALARM_DEFAULTS.center);
+  const [selectedPool, setSelectedPool] = useState<string>(DYNAMIC_ALARM_DEFAULTS.pool);
+  const [selectedPod, setSelectedPod] = useState<string>(DYNAMIC_ALARM_DEFAULTS.pod);
+  const [selectedVendor, setSelectedVendor] = useState<string>(DYNAMIC_ALARM_DEFAULTS.vendor);
 
   // Search input states
-  const [searchType, setSearchType] = useState<string>('sn');
+  const [searchType, setSearchType] = useState<DynamicAlarmSearchType>(DYNAMIC_ALARM_DEFAULTS.searchType);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Selected table rows
-  const [selectedRowIds, setSelectedRowIds] = useState<number[]>([1]);
+  const [selectedRowIds, setSelectedRowIds] = useState<number[]>(DYNAMIC_ALARM_DEFAULTS.selectedRowIds);
 
   // Modal dialog states
   const [isConfigModalOpen, setIsConfigModalOpen] = useState<boolean>(false);
-  const [configTargetItems, setConfigTargetItems] = useState<AlarmConfigItem[]>([]);
+  const [configTargetItems, setConfigTargetItems] = useState<DynamicAlarmConfigItem[]>([]);
 
   // Config Modal form values
-  const [formAlarmLevel, setFormAlarmLevel] = useState<'重大告警' | '高级告警' | '警告告警' | '提示告警'>('重大告警');
-  const [formUpperThresh, setFormUpperThresh] = useState<number>(85);
-  const [formLowerThresh, setFormLowerThresh] = useState<number>(15);
-  const [formIowaitThresh, setFormIowaitThresh] = useState<number>(30);
-  const [formIsEnabled, setFormIsEnabled] = useState<boolean>(true);
+  const [formAlarmLevel, setFormAlarmLevel] = useState<DynamicAlarmLevel>(DYNAMIC_ALARM_DEFAULTS.form.alarmLevel);
+  const [formUpperThresh, setFormUpperThresh] = useState<number>(DYNAMIC_ALARM_DEFAULTS.form.cpuUpperThreshold);
+  const [formLowerThresh, setFormLowerThresh] = useState<number>(DYNAMIC_ALARM_DEFAULTS.form.cpuLowerThreshold);
+  const [formIowaitThresh, setFormIowaitThresh] = useState<number>(DYNAMIC_ALARM_DEFAULTS.form.iowaitThreshold);
+  const [formIsEnabled, setFormIsEnabled] = useState<boolean>(DYNAMIC_ALARM_DEFAULTS.form.isEnabled);
 
   // Model Board Modal state
-  const [boardTargetItem, setBoardTargetItem] = useState<AlarmConfigItem | null>(null);
+  const [boardTargetItem, setBoardTargetItem] = useState<DynamicAlarmConfigItem | null>(null);
 
   // AI Diagnostic Modal state
-  const [reportTargetItem, setReportTargetItem] = useState<AlarmConfigItem | null>(null);
+  const [reportTargetItem, setReportTargetItem] = useState<DynamicAlarmConfigItem | null>(null);
 
-  // Tag options
-  const metricsList = [
-    '主机CPU利用率',
-    '主机内存利用率',
-    '主机CPU iowait时间占比',
-    '主机CPU iowait状态占比',
-    '主机文件系统使用率',
-  ];
-  const categoriesList = ['一级资源池', '省级IT云', '池外', '地市级边缘云'];
-  const centersList = ['东北', '华北', '华北一', '华北二', '华北三', '华中', '华东一', '华南一', '西北一', '西南一'];
-  const poolsList = ['东莞资源池', '安徽资源池', '北京资源池', '重庆资源池', '广东资源池', '甘肃资源池', '呼池', '京池', '上海池', '深圳池'];
-  const podsList = [
-    '东莞-ironic资源池',
-    '东莞-kvm资源池',
-    '东莞-vmware',
-    '东莞二期-ironic-POD1资源池',
-    '二期阶段POD7',
-    '呼池-虚拟015',
-    '京池-虚拟023',
-    '上海-边缘001',
-  ];
-  const vendorsList = ['3COM', 'A10', 'BEA', 'BMC', 'HUAWEI', 'DELL'];
+  // Tag options（选项配置抽至动态告警配置数据模块）
+  const metricsList = DYNAMIC_ALARM_METRICS;
+  const categoriesList = DYNAMIC_ALARM_CATEGORIES;
+  const centersList = DYNAMIC_ALARM_CENTERS;
+  const poolsList = DYNAMIC_ALARM_POOLS;
+  const podsList = DYNAMIC_ALARM_PODS;
+  const vendorsList = DYNAMIC_ALARM_VENDORS;
 
-  // Filtered table rows
-  const filteredData = useMemo(() => {
-    return ALARM_CONFIG_DATASET.filter((item) => {
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        if (searchType === 'sn' && !item.sn.toLowerCase().includes(q)) return false;
-        if (searchType === 'ip' && !item.mgmtIp.includes(q)) return false;
-        if (searchType === 'deviceName' && !item.deviceName.toLowerCase().includes(q)) return false;
-      }
-      return true;
-    });
-  }, [searchQuery, searchType]);
+  // Filtered table rows：精确查询按所选方式真实过滤，汇总随筛选结果联动
+  const filteredData = useMemo(
+    () => filterDynamicAlarmConfigs(ALARM_CONFIG_DATASET, searchType, searchQuery),
+    [searchQuery, searchType],
+  );
+  const summary = useMemo(() => summarizeDynamicAlarmConfigs(filteredData), [filteredData]);
+  const selectedSummary = useMemo(
+    () => summarizeDynamicAlarmConfigs(ALARM_CONFIG_DATASET.filter((d) => selectedRowIds.includes(d.id))),
+    [selectedRowIds],
+  );
 
   // 分页脚注由筛选后列表长度推导
-  const configTotalPages = Math.max(1, Math.ceil(filteredData.length / CONFIG_PAGE_SIZE));
+  const configTotalPages = Math.max(1, Math.ceil(filteredData.length / DYNAMIC_ALARM_PAGE_SIZE));
   const configVisiblePages = Array.from({ length: Math.min(5, configTotalPages) }, (_, i) => i + 1);
 
   // Handle select all on current page
@@ -390,7 +123,7 @@ export const DynamicAlarmConfigView: React.FC = () => {
     setIsConfigModalOpen(true);
   };
 
-  const openSingleConfig = (item: AlarmConfigItem) => {
+  const openSingleConfig = (item: DynamicAlarmConfigItem) => {
     setConfigTargetItems([item]);
     setFormAlarmLevel(item.alarmLevel);
     setFormUpperThresh(item.cpuUpperThreshold);
@@ -599,12 +332,14 @@ export const DynamicAlarmConfigView: React.FC = () => {
             <span className="text-slate-400 font-medium">精确查询：</span>
             <select
               value={searchType}
-              onChange={(e) => setSearchType(e.target.value)}
+              onChange={(e) => setSearchType(e.target.value as DynamicAlarmSearchType)}
               className="bg-slate-950 border border-slate-700 text-slate-200 text-xs rounded px-3 py-1.5 focus:outline-none focus:border-cyan-500"
             >
-              <option value="sn">序列号 (SN)</option>
-              <option value="ip">IP地址</option>
-              <option value="deviceName">设备名称</option>
+              {DYNAMIC_ALARM_SEARCH_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
 
             <input
@@ -648,9 +383,37 @@ export const DynamicAlarmConfigView: React.FC = () => {
             </button>
           </div>
 
+          <AlarmConfigSummaryBar
+            items={[
+              {
+                label: '筛选后配置对象',
+                value: `${summary.total} 个`,
+                hint: `厂家 ${summary.vendorCount} 家 · POD ${summary.podCount} 个`,
+              },
+              {
+                label: '已启用',
+                value: `${summary.enabled} 个`,
+                hint: `启用率 ${summary.enabledRate}% · 未启用 ${summary.disabled} 个`,
+              },
+              {
+                label: '监控指标合计',
+                value: `${summary.monitoredMetricTotal} 项`,
+                hint: `重大 ${summary.byLevel['重大告警']} · 高级 ${summary.byLevel['高级告警']} · 警告 ${summary.byLevel['警告告警']} · 提示 ${summary.byLevel['提示告警']}`,
+              },
+              {
+                label: '阈值均值',
+                value: `CPU上限 ${summary.avgCpuUpperThreshold}%`,
+                hint: `iowait ${summary.avgIowaitThreshold}%`,
+              },
+            ]}
+          />
+
           {/* Selection Bar */}
           <div className="bg-sky-500/10 border border-sky-500/20 rounded-lg px-4 py-2 flex items-center gap-3 text-sky-300">
             <span>已选择 <strong className="text-sky-200 font-bold">{selectedRowIds.length}</strong> 项</span>
+            <span className="text-sky-400/80">
+              已选监控指标 {selectedSummary.monitoredMetricTotal} 项 · 已启用 {selectedSummary.enabled} 个 · 厂家 {selectedSummary.vendorCount} 家
+            </span>
             <button
               onClick={() => setSelectedRowIds([])}
               className="text-sky-400 hover:text-sky-200 transition-colors underline text-xs"
@@ -883,7 +646,7 @@ export const DynamicAlarmConfigView: React.FC = () => {
               <div className="flex flex-col gap-1.5">
                 <label className="font-medium text-slate-300">触发告警级别：</label>
                 <div className="grid grid-cols-4 gap-2">
-                  {(['重大告警', '高级告警', '警告告警', '提示告警'] as const).map((lvl) => (
+                  {DYNAMIC_ALARM_LEVEL_OPTIONS.map((lvl) => (
                     <button
                       key={lvl}
                       type="button"

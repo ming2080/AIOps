@@ -673,3 +673,91 @@ export interface MetricAnomalyReportConfig {
   outlierPoints: number;
   confidencePercent: number;
 }
+
+/** 告警配置汇总条：通用与动态告警配置页共用，数值均由各页数据推导后传入 */
+export interface AlarmConfigSummaryItem {
+  label: string;
+  value: string;
+  hint?: string;
+}
+
+/** 通用告警配置：启用状态 */
+export type GeneralAlarmStatus = '已启用' | '待启用';
+
+/** 通用告警配置：一条四级告警范围配置 */
+export interface GeneralAlarmConfigItem {
+  id: number;
+  name: string;
+  createTime: string;
+  lowScope: string;
+  midScope: string;
+  highScope: string;
+  majorScope: string;
+  status: GeneralAlarmStatus;
+}
+
+/** 通用告警配置：四级范围字段配置（表头、单元格与新增表单共用同一口径） */
+export interface GeneralAlarmScopeField {
+  key: 'lowScope' | 'midScope' | 'highScope' | 'majorScope';
+  label: string;
+  textClass: string;
+}
+
+/** 通用告警配置汇总：全部由传入配置列表推导 */
+export interface GeneralAlarmSummary {
+  total: number;
+  enabled: number;
+  pending: number;
+  /** 已启用占比（百分比，保留一位小数；无配置时为 0） */
+  enabledRate: number;
+  /** 最近一条配置的创建时间（无配置时为 null） */
+  latestCreateTime: string | null;
+}
+
+/** 动态告警配置：设备类型 */
+export type DynamicAlarmDeviceType = 'server' | 'edge-node' | 'switch' | 'router';
+
+/** 动态告警配置：告警级别 */
+export type DynamicAlarmLevel = '重大告警' | '高级告警' | '警告告警' | '提示告警';
+
+/** 动态告警配置：一个配置对象的指标模型与阈值 */
+export interface DynamicAlarmConfigItem {
+  id: number;
+  sn: string;
+  regionCategory: string;
+  regionCenter: string;
+  resourcePool: string;
+  pod: string;
+  mgmtIp: string;
+  deviceType: DynamicAlarmDeviceType;
+  deviceName: string;
+  vendor: string;
+  bizSystem: string;
+  osSystem: string;
+  monitoredMetricCount: number;
+  alarmLevel: DynamicAlarmLevel;
+  cpuUpperThreshold: number;
+  cpuLowerThreshold: number;
+  iowaitThreshold: number;
+  isEnabled: boolean;
+}
+
+/** 动态告警配置：精确查询方式 */
+export type DynamicAlarmSearchType = 'sn' | 'ip' | 'deviceName';
+
+/** 动态告警配置汇总：全部由传入（筛选后）列表推导 */
+export interface DynamicAlarmSummary {
+  total: number;
+  enabled: number;
+  disabled: number;
+  /** 已启用占比（百分比，保留一位小数；无记录时为 0） */
+  enabledRate: number;
+  vendorCount: number;
+  podCount: number;
+  monitoredMetricTotal: number;
+  /** CPU 上限阈值均值（保留一位小数；无记录时为 0） */
+  avgCpuUpperThreshold: number;
+  /** iowait 阈值均值（保留一位小数；无记录时为 0） */
+  avgIowaitThreshold: number;
+  byLevel: Record<DynamicAlarmLevel, number>;
+}
