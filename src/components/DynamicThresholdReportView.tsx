@@ -12,108 +12,46 @@ import {
   Sliders,
 } from 'lucide-react';
 
-interface AlertRecord {
-  id: number;
-  checkTime: string;
-  alertTime: string;
-  exceedDegree: string;
-  exceedType: string;
-  alertLevel: '低级告警' | '中级告警' | '高级告警' | '重大告警';
-  alertTitle: string;
-  alertBody: string;
-  actualVal: string;
-  predVal: string;
-  upperVal: string;
-  lowerVal: string;
-}
-
-const INITIAL_ALERTS: AlertRecord[] = [
-  {
-    id: 1,
-    checkTime: '2026-10-16 14:30:00',
-    alertTime: '2026-10-16 14:30:00',
-    exceedDegree: '0%-30%',
-    exceedType: '超下限',
-    alertLevel: '低级告警',
-    alertTitle: '超限非告警',
-    alertBody: '当前资源使用率低于设定下限',
-    actualVal: '61%',
-    predVal: '38%',
-    upperVal: '59%',
-    lowerVal: '0%',
-  },
-  {
-    id: 2,
-    checkTime: '2026-10-16 13:30:00',
-    alertTime: '2026-10-16 13:30:00',
-    exceedDegree: '30%-50%',
-    exceedType: '超上限',
-    alertLevel: '中级告警',
-    alertTitle: '警告告警',
-    alertBody: '当前资源使用率超过设定上限',
-    actualVal: '82%',
-    predVal: '40%',
-    upperVal: '58%',
-    lowerVal: '0%',
-  },
-  {
-    id: 3,
-    checkTime: '2026-10-16 12:30:00',
-    alertTime: '2026-10-16 12:30:00',
-    exceedDegree: '50%-100%',
-    exceedType: '超上限',
-    alertLevel: '高级告警',
-    alertTitle: '资源使用率过高',
-    alertBody: '当前资源使用率显著高于正常范围',
-    actualVal: '120%',
-    predVal: '50%',
-    upperVal: '60%',
-    lowerVal: '0%',
-  },
-  {
-    id: 4,
-    checkTime: '2026-10-16 11:15:00',
-    alertTime: '2026-10-16 11:15:00',
-    exceedDegree: '30%-50%',
-    exceedType: '超上限',
-    alertLevel: '中级告警',
-    alertTitle: '警告告警',
-    alertBody: 'CPU计算突发峰值离群',
-    actualVal: '78%',
-    predVal: '42%',
-    upperVal: '58%',
-    lowerVal: '0%',
-  },
-  {
-    id: 5,
-    checkTime: '2026-10-16 09:45:00',
-    alertTime: '2026-10-16 09:45:00',
-    exceedDegree: '0%-30%',
-    exceedType: '超下限',
-    alertLevel: '低级告警',
-    alertTitle: '轻微偏离',
-    alertBody: 'IO Wait 偏离参考包络线',
-    actualVal: '11%',
-    predVal: '25%',
-    upperVal: '55%',
-    lowerVal: '12%',
-  },
-];
-
 import { DAILY_ALERT_STATS, TOTAL_DAILY_ALERTS, DAILY_STATS_DAYS, LATEST_DAY_STATS } from '../data/dailyAlertStats';
-
-// 告警记录分页：总记录数由实际告警列表推导，总页数由总记录数与每页条数推导（10 条/页）
-const ALERT_PAGE_SIZE = 10;
-const ALERT_TOTAL_RECORDS = INITIAL_ALERTS.length;
-const ALERT_TOTAL_PAGES = Math.ceil(ALERT_TOTAL_RECORDS / ALERT_PAGE_SIZE);
+import {
+  DYNAMIC_THRESHOLD_DEFAULTS,
+  DYNAMIC_THRESHOLD_DEFAULT_HOVER,
+  DYNAMIC_THRESHOLD_LATEST_POINT,
+  DYNAMIC_THRESHOLD_LEVEL_RANGES,
+  DYNAMIC_THRESHOLD_METRIC_OPTIONS,
+  DYNAMIC_THRESHOLD_MODEL_FIELDS,
+  DYNAMIC_THRESHOLD_PAGE_SIZE,
+  DYNAMIC_THRESHOLD_PAGE_SIZE_OPTIONS,
+  DYNAMIC_THRESHOLD_PERIOD_OPTIONS,
+  DYNAMIC_THRESHOLD_SUB_DEVICE_OPTIONS,
+  DYNAMIC_THRESHOLD_TARGET_FIELDS,
+  INITIAL_DYNAMIC_THRESHOLD_ALERTS,
+  filterDynamicThresholdAlerts,
+  summarizeDynamicThresholdAlerts,
+  type DynamicThresholdExceedTypeFilter,
+  type DynamicThresholdLevelFilter,
+} from '../data/dynamicThresholdReport';
+import { DynamicThresholdAlertFilterRow } from './DynamicThresholdAlertFilterRow';
+import { DynamicThresholdSummaryBar } from './DynamicThresholdSummaryBar';
 
 export const DynamicThresholdReportView: React.FC = () => {
   // Top filter states
-  const [metric, setMetric] = useState('主机cpu利用率');
-  const [subDevice, setSubDevice] = useState('GE 1/1/1');
-  const [period, setPeriod] = useState('近7天');
-  const [startDate, setStartDate] = useState('2026-10-09');
-  const [endDate, setEndDate] = useState('2026-10-16');
+  const [metric, setMetric] = useState(DYNAMIC_THRESHOLD_DEFAULTS.metric);
+  const [subDevice, setSubDevice] = useState(DYNAMIC_THRESHOLD_DEFAULTS.subDevice);
+  const [period, setPeriod] = useState(DYNAMIC_THRESHOLD_DEFAULTS.period);
+  const [startDate, setStartDate] = useState(DYNAMIC_THRESHOLD_DEFAULTS.startDate);
+  const [endDate, setEndDate] = useState(DYNAMIC_THRESHOLD_DEFAULTS.endDate);
+  const [levelFilter, setLevelFilter] = useState<DynamicThresholdLevelFilter>('ALL');
+  const [exceedTypeFilter, setExceedTypeFilter] = useState<DynamicThresholdExceedTypeFilter>('ALL');
+
+  // 告警列表按级别与超限类别真实过滤，汇总与分页全部由筛选后列表推导
+  const filteredAlerts = filterDynamicThresholdAlerts(
+    INITIAL_DYNAMIC_THRESHOLD_ALERTS,
+    levelFilter,
+    exceedTypeFilter,
+  );
+  const alertSummary = summarizeDynamicThresholdAlerts(filteredAlerts);
+  const alertTotalPages = Math.max(1, Math.ceil(filteredAlerts.length / DYNAMIC_THRESHOLD_PAGE_SIZE));
 
   // Interactive Chart Tooltip
   const [hoverPoint, setHoverPoint] = useState<{
@@ -125,16 +63,7 @@ export const DynamicThresholdReportView: React.FC = () => {
     isBreach: boolean;
     x: number;
     y: number;
-  } | null>({
-    time: '2026-10-16 13:30:00',
-    actual: '82%',
-    baseline: '40%',
-    upper: '58%',
-    lower: '0%',
-    isBreach: true,
-    x: 350,
-    y: 80,
-  });
+  } | null>(DYNAMIC_THRESHOLD_DEFAULT_HOVER);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -144,11 +73,13 @@ export const DynamicThresholdReportView: React.FC = () => {
   };
 
   const handleReset = () => {
-    setMetric('主机cpu利用率');
-    setSubDevice('GE 1/1/1');
-    setPeriod('近7天');
-    setStartDate('2026-10-09');
-    setEndDate('2026-10-16');
+    setMetric(DYNAMIC_THRESHOLD_DEFAULTS.metric);
+    setSubDevice(DYNAMIC_THRESHOLD_DEFAULTS.subDevice);
+    setPeriod(DYNAMIC_THRESHOLD_DEFAULTS.period);
+    setStartDate(DYNAMIC_THRESHOLD_DEFAULTS.startDate);
+    setEndDate(DYNAMIC_THRESHOLD_DEFAULTS.endDate);
+    setLevelFilter('ALL');
+    setExceedTypeFilter('ALL');
     setToastMessage('已重置筛选条件');
     setTimeout(() => setToastMessage(null), 3000);
   };
@@ -162,7 +93,7 @@ export const DynamicThresholdReportView: React.FC = () => {
           <span>动态阈值报告</span>
         </h2>
         <div className="text-xs text-slate-400 font-mono">
-          控制台数据实时同步：<strong className="text-cyan-400 font-bold">2026-10-16</strong>
+          控制台数据实时同步：<strong className="text-cyan-400 font-bold">{DYNAMIC_THRESHOLD_DEFAULTS.syncDate}</strong>
         </div>
       </div>
 
@@ -175,19 +106,18 @@ export const DynamicThresholdReportView: React.FC = () => {
             onChange={(e) => setMetric(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500"
           >
-            <option value="主机cpu利用率">主机cpu利用率</option>
-            <option value="内存利用率">内存利用率</option>
-            <option value="磁盘IO读写速率">磁盘IO读写速率</option>
-            <option value="网络接口丢包率">网络接口丢包率</option>
+            {DYNAMIC_THRESHOLD_METRIC_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
           <select
             value={subDevice}
             onChange={(e) => setSubDevice(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500"
           >
-            <option value="GE 1/1/1">GE 1/1/1</option>
-            <option value="GE 1/1/2">GE 1/1/2</option>
-            <option value="XGE 2/0/1">XGE 2/0/1</option>
+            {DYNAMIC_THRESHOLD_SUB_DEVICE_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </div>
 
@@ -198,9 +128,9 @@ export const DynamicThresholdReportView: React.FC = () => {
             onChange={(e) => setPeriod(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500"
           >
-            <option value="近3天">近3天</option>
-            <option value="近7天">近7天</option>
-            <option value="近30天">近30天</option>
+            {DYNAMIC_THRESHOLD_PERIOD_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </div>
 
@@ -338,13 +268,9 @@ export const DynamicThresholdReportView: React.FC = () => {
       <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-3 text-xs">
         <div className="font-bold text-white text-xs border-b border-slate-800/80 pb-2">检测对象</div>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-y-3 gap-x-4 text-slate-300">
-          <div><span className="text-slate-400">主机序列号:</span> <span className="text-sky-400 font-mono font-bold hover:underline cursor-pointer">SN-46567</span></div>
-          <div><span className="text-slate-400">管理IP地址:</span> <span className="font-mono text-slate-200">220.10.51.15</span></div>
-          <div><span className="text-slate-400">业务IP地址:</span> <span className="font-mono text-slate-200">220.10.51.15</span></div>
-          <div><span className="text-slate-400">设备类型:</span> <span className="font-mono text-slate-200">server</span></div>
-          <div><span className="text-slate-400">设备名称:</span> <span className="font-mono text-slate-200">PC-001</span></div>
-          <div><span className="text-slate-400">系统信息:</span> <span className="font-mono text-slate-200">Linux 78.6.0.0</span></div>
-          <div><span className="text-slate-400">子设备名称:</span> <span className="font-mono text-slate-200">GE 1/1/1</span></div>
+          {DYNAMIC_THRESHOLD_TARGET_FIELDS.map((field) => (
+            <div key={field.label}><span className="text-slate-400">{field.label}:</span> <span className={`font-mono ${field.valueClass ?? 'text-slate-200'}`}>{field.value}</span></div>
+          ))}
         </div>
       </div>
 
@@ -353,25 +279,9 @@ export const DynamicThresholdReportView: React.FC = () => {
         <div className="font-bold text-white text-xs border-b border-slate-800/80 pb-2">AI模型</div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-y-3 gap-x-4 text-slate-300 font-mono">
-          <div><span className="text-slate-400">模型ID:</span> <span className="text-slate-200">sn-190001</span></div>
-          <div><span className="text-slate-400">模型工程名称:</span> <span className="text-slate-200 font-sans">用户行为分析</span></div>
-          <div><span className="text-slate-400">算法名称:</span> <span className="text-slate-200 font-sans">随机森林</span></div>
-          <div><span className="text-slate-400">评价方法:</span> <span className="text-slate-200">AUC</span></div>
-
-          <div><span className="text-slate-400">问题类型:</span> <span className="text-slate-200 font-sans">异常检测</span></div>
-          <div><span className="text-slate-400">数据类型:</span> <span className="text-slate-200 font-sans">时间序列</span></div>
-          <div><span className="text-slate-400">数据特征:</span> <span className="text-slate-200 font-sans">周期型</span></div>
-          <div><span className="text-slate-400">样本数量:</span> <span className="text-slate-200">35100</span></div>
-
-          <div><span className="text-slate-400">首次训练时间:</span> <span className="text-slate-200">2026-03-15 13:15:30</span></div>
-          <div><span className="text-slate-400">训练时长:</span> <span className="text-slate-200">3day23hours</span></div>
-          <div><span className="text-slate-400">训练结果:</span> <span className="text-rose-400 font-bold font-sans">失败</span></div>
-          <div><span className="text-slate-400">Score:</span> <span className="text-cyan-400">0.63</span></div>
-
-          <div><span className="text-slate-400">上次训练时间:</span> <span className="text-slate-200">2026-10-05 13:15:30</span></div>
-          <div><span className="text-slate-400">训练时长:</span> <span className="text-slate-200">23hours</span></div>
-          <div><span className="text-slate-400">训练结果:</span> <span className="text-emerald-400 font-bold font-sans">成功</span></div>
-          <div><span className="text-slate-400">Score:</span> <span className="text-cyan-400">0.77</span></div>
+          {DYNAMIC_THRESHOLD_MODEL_FIELDS.map((field, idx) => (
+            <div key={`${field.label}-${idx}`}><span className="text-slate-400">{field.label}:</span> <span className={`${field.mono === false ? 'font-sans ' : ''}${field.valueClass ?? 'text-slate-200'}`}>{field.value}</span></div>
+          ))}
         </div>
       </div>
 
@@ -381,11 +291,11 @@ export const DynamicThresholdReportView: React.FC = () => {
           <div className="space-y-1">
             <div className="font-bold text-white text-sm">AI动态阈值看板</div>
             <div className="flex flex-wrap items-center gap-4 text-slate-300 font-mono">
-              <span>最新检测点时间: <strong className="text-slate-100">2026-10-16 09:30:23</strong></span>
-              <span>主机CPU利用率: <strong className="text-cyan-400">61%</strong></span>
+              <span>最新检测点时间: <strong className="text-slate-100">{DYNAMIC_THRESHOLD_LATEST_POINT.time}</strong></span>
+              <span>{DYNAMIC_THRESHOLD_LATEST_POINT.metricLabel}: <strong className="text-cyan-400">{DYNAMIC_THRESHOLD_LATEST_POINT.actual}</strong></span>
             </div>
             <div className="text-slate-300">
-              AI结论: 最新检测点指标数据上限59%，下限12%，当前值61%，超出上限范围为 <span className="text-rose-400 font-bold">0%-50%</span>
+              AI结论: 最新检测点指标数据上限{DYNAMIC_THRESHOLD_LATEST_POINT.upper}，下限{DYNAMIC_THRESHOLD_LATEST_POINT.lower}，当前值{DYNAMIC_THRESHOLD_LATEST_POINT.actual}，超出上限范围为 <span className="text-rose-400 font-bold">{DYNAMIC_THRESHOLD_LATEST_POINT.exceedRange}</span>
             </div>
           </div>
 
@@ -483,11 +393,11 @@ export const DynamicThresholdReportView: React.FC = () => {
 
         {/* Range Slider Preview Below Chart */}
         <div className="bg-slate-900/60 p-2 rounded-xl border border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500 font-mono">
-          <span>2026-10-16 12:55:00</span>
+          <span>{DYNAMIC_THRESHOLD_LATEST_POINT.rangeStart}</span>
           <div className="h-2 w-full mx-4 bg-slate-800 rounded-full relative overflow-hidden">
             <div className="absolute inset-y-0 left-1/4 right-1/4 bg-cyan-500/30 border border-cyan-400/50 rounded-full" />
           </div>
-          <span>2026-10-16 14:30:00</span>
+          <span>{DYNAMIC_THRESHOLD_LATEST_POINT.rangeEnd}</span>
         </div>
       </div>
 
@@ -496,10 +406,9 @@ export const DynamicThresholdReportView: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
           <div className="font-bold text-white text-xs">告警列表</div>
           <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 font-mono">
-            <span>低级告警: <strong className="text-slate-200">0%-50%</strong></span>
-            <span>中级告警: <strong className="text-slate-200">50%-100%</strong></span>
-            <span>高级告警: <strong className="text-slate-200">100%-200%</strong></span>
-            <span>重大告警: <strong className="text-slate-200">超过200%</strong></span>
+            {DYNAMIC_THRESHOLD_LEVEL_RANGES.map((item) => (
+              <span key={item.level}>{item.level}: <strong className="text-slate-200">{item.range}</strong></span>
+            ))}
 
             <button className="ml-2 px-3 py-1 bg-sky-500 hover:bg-sky-400 text-white font-bold rounded-xl transition-all shadow-md shadow-sky-500/20 flex items-center gap-1 font-sans">
               <Sliders className="w-3.5 h-3.5" />
@@ -507,6 +416,15 @@ export const DynamicThresholdReportView: React.FC = () => {
             </button>
           </div>
         </div>
+
+        <DynamicThresholdAlertFilterRow
+          alerts={INITIAL_DYNAMIC_THRESHOLD_ALERTS}
+          level={levelFilter}
+          exceedType={exceedTypeFilter}
+          onLevelChange={setLevelFilter}
+          onExceedTypeChange={setExceedTypeFilter}
+        />
+        <DynamicThresholdSummaryBar summary={alertSummary} />
 
         {/* Table Container */}
         <div className="overflow-x-auto rounded-xl border border-slate-800/80">
@@ -528,7 +446,7 @@ export const DynamicThresholdReportView: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-mono">
-              {INITIAL_ALERTS.map((row) => (
+              {filteredAlerts.map((row) => (
                 <tr key={row.id} className="hover:bg-slate-900/60 transition-colors">
                   <td className="py-3 px-3 text-slate-400 font-bold whitespace-nowrap">{row.id}</td>
                   <td className="py-3 px-3 text-slate-200 whitespace-nowrap">{row.checkTime}</td>
@@ -559,13 +477,20 @@ export const DynamicThresholdReportView: React.FC = () => {
                   <td className="py-3 px-3 text-slate-300 whitespace-nowrap">{row.lowerVal}</td>
                 </tr>
               ))}
+              {filteredAlerts.length === 0 && (
+                <tr>
+                  <td colSpan={12} className="py-6 px-3 text-center text-slate-500 font-sans">
+                    无符合当前筛选条件的告警记录
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
 
         {/* Bottom Pagination Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 border-t border-slate-800/80 pt-3">
-          <div>共{ALERT_TOTAL_RECORDS}条记录 第1/{ALERT_TOTAL_PAGES}页</div>
+          <div>共{filteredAlerts.length}条记录 第1/{alertTotalPages}页</div>
           <div className="flex items-center gap-1 font-mono">
             <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&lt;</button>
             <button className="px-2.5 py-1 bg-sky-500 text-white font-bold rounded">1</button>
@@ -575,9 +500,9 @@ export const DynamicThresholdReportView: React.FC = () => {
             <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">5</button>
             <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&gt;</button>
             <select className="bg-slate-900 border border-slate-800 text-slate-300 rounded px-2 py-1 ml-2">
-              <option>5条/页</option>
-              <option>10条/页</option>
-              <option>20条/页</option>
+              {DYNAMIC_THRESHOLD_PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>{size}条/页</option>
+              ))}
             </select>
             <span className="ml-2">跳至</span>
             <input

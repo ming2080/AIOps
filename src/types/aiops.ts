@@ -761,3 +761,54 @@ export interface DynamicAlarmSummary {
   avgIowaitThreshold: number;
   byLevel: Record<DynamicAlarmLevel, number>;
 }
+
+/** 动态阈值报告：告警级别 */
+export type DynamicThresholdAlertLevel = '低级告警' | '中级告警' | '高级告警' | '重大告警';
+
+/** 动态阈值报告：超限类别 */
+export type DynamicThresholdExceedType = '超上限' | '超下限';
+
+/** 动态阈值报告：一条告警记录 */
+export interface DynamicThresholdAlertRecord {
+  id: number;
+  checkTime: string;
+  alertTime: string;
+  exceedDegree: string;
+  exceedType: DynamicThresholdExceedType;
+  alertLevel: DynamicThresholdAlertLevel;
+  alertTitle: string;
+  alertBody: string;
+  actualVal: string;
+  predVal: string;
+  upperVal: string;
+  lowerVal: string;
+}
+
+/** 动态阈值报告：检测对象 / AI 模型信息字段 */
+export interface DynamicThresholdInfoField {
+  label: string;
+  value: string;
+  /** 值是否按等宽字体展示（缺省为等宽） */
+  mono?: boolean;
+  /** 值的高亮样式类（缺省为 text-slate-200） */
+  valueClass?: string;
+}
+
+/** 动态阈值报告：级别超限范围说明 */
+export interface DynamicThresholdLevelRange {
+  level: DynamicThresholdAlertLevel;
+  range: string;
+}
+
+/** 动态阈值报告汇总：全部由传入（筛选后）告警列表推导 */
+export interface DynamicThresholdSummary {
+  total: number;
+  byLevel: Record<DynamicThresholdAlertLevel, number>;
+  byExceedType: Record<DynamicThresholdExceedType, number>;
+  /** 实际值均值（百分比数值，保留一位小数；无记录时为 0） */
+  avgActual: number;
+  /** 实际值与预测值偏差均值（百分点，保留一位小数；无记录时为 0） */
+  avgDeviation: number;
+  /** 最近一条告警时间（无记录时为 null） */
+  latestAlertTime: string | null;
+}
