@@ -15,155 +15,49 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { calcAlertRatePercent, calcAlertLevelRatePercent } from '../data/alertRate';
-
-interface MultiAlertRecord {
-  id: number;
-  checkTime: string;
-  alertTime: string;
-  level: '重大异常' | '高级异常' | '中级异常' | '一般异常';
-  title: string;
-  body: string;
-}
-
-interface DatasetCombo {
-  name: string;
-  metric1Label: string;
-  metric2Label: string;
-  metric1Value: string;
-  metric2Value: string;
-  totalPoints: number;
-  alertCount: number;
-  algorithmName: string;
-  lastCheckTime: string;
-  alerts: MultiAlertRecord[];
-}
-
-const MULTI_DATASETS: Record<string, DatasetCombo> = {
-  '主机cpu利用率, 主机内存利用率': {
-    name: '主机CPU利用率, 主机内存利用率',
-    metric1Label: '主机CPU利用率',
-    metric2Label: '主机内存利用率',
-    metric1Value: '61%',
-    metric2Value: '68%',
-    totalPoints: 135,
-    alertCount: 5,
-    algorithmName: '线性回归 + IsolationForest',
-    lastCheckTime: '2026-10-16 14:30:00',
-    alerts: [
-      {
-        id: 1,
-        checkTime: '2026-10-16 14:20:00',
-        alertTime: '2026-10-16 14:18:00',
-        level: '重大异常',
-        title: '注塑机冷却系统失效导致连锁过热',
-        body: '冷却水流量↓、模具温度↑、电机温度↑、能耗↑',
-      },
-      {
-        id: 2,
-        checkTime: '2026-10-16 13:05:00',
-        alertTime: '2026-10-16 13:00:00',
-        level: '高级异常',
-        title: '光伏逆变器散热不良引发电压与效率双降',
-        body: '散热风扇转速↓、模块温度↑、输出功率↓',
-      },
-      {
-        id: 3,
-        checkTime: '2026-10-16 11:40:00',
-        alertTime: '2026-10-16 11:35:00',
-        level: '中级异常',
-        title: '空压机加载异常伴随压力与电流波动',
-        body: '排气压力波动↑、电机电流脉冲↑、运行状态频繁切换',
-      },
-      {
-        id: 4,
-        checkTime: '2026-10-16 10:15:00',
-        alertTime: '2026-10-16 10:10:00',
-        level: '高级异常',
-        title: '车床主轴综合健康度下降',
-        body: '振动加速度↑、轴承温度↑、切削力波动↑、进给误差↑、刀具磨损指数↑',
-      },
-      {
-        id: 5,
-        checkTime: '2026-10-16 09:25:00',
-        alertTime: '2026-10-16 09:20:00',
-        level: '一般异常',
-        title: '工业网关通信延迟与CPU负载同步升高',
-        body: '网络延迟↑、CPU使用率↑',
-      },
-    ],
-  },
-  '磁盘IO, 网络丢包率': {
-    name: '磁盘IO读写速率, 网络接口丢包率',
-    metric1Label: '磁盘IO读写速率',
-    metric2Label: '网络接口丢包率',
-    metric1Value: '82MB/s',
-    metric2Value: '3.2%',
-    totalPoints: 210,
-    alertCount: 8,
-    algorithmName: '主成分分析 (PCA) + 随机森林',
-    lastCheckTime: '2026-10-16 14:28:10',
-    alerts: [
-      {
-        id: 1,
-        checkTime: '2026-10-16 14:15:00',
-        alertTime: '2026-10-16 14:12:00',
-        level: '重大异常',
-        title: 'SAN存储阵列IO死锁与网卡丢包暴增',
-        body: '磁盘等待队列>45、接口Rx/Tx丢包率达到3.2%',
-      },
-      {
-        id: 2,
-        checkTime: '2026-10-16 12:40:00',
-        alertTime: '2026-10-16 12:35:00',
-        level: '高级异常',
-        title: '分布式数据库集群刷盘同步延迟',
-        body: 'Write I/O 阻塞、网络吞吐瞬间大幅跌落',
-      },
-    ],
-  },
-  'TCP连接数, 句柄占用数': {
-    name: 'TCP连接数, 句柄占用数',
-    metric1Label: 'TCP连接数',
-    metric2Label: '句柄占用数',
-    metric1Value: '14,200',
-    metric2Value: '38,500',
-    totalPoints: 98,
-    alertCount: 3,
-    algorithmName: '多维协同聚类 (DBSCAN)',
-    lastCheckTime: '2026-10-16 14:25:00',
-    alerts: [
-      {
-        id: 1,
-        checkTime: '2026-10-16 11:10:00',
-        alertTime: '2026-10-16 11:05:00',
-        level: '中级异常',
-        title: '高并发套接字句柄未及时释放异常',
-        body: 'CLOSE_WAIT 数量达到 4200、File Descriptors 占用 92%',
-      },
-    ],
-  },
-};
-
-// 告警记录分页：总记录数由当前组合数据集的告警列表推导，总页数由总记录数与每页条数推导（10 条/页）
-const ALERT_PAGE_SIZE = 10;
+import type { MultiMetricAlertRecord } from '../types/aiops';
+import {
+  MULTI_METRIC_CHART_TICKS,
+  MULTI_METRIC_CORRELATION,
+  MULTI_METRIC_DEFAULTS,
+  MULTI_METRIC_EXTRA_DISPLAY_METRICS,
+  MULTI_METRIC_OPTION_KEYS,
+  MULTI_METRIC_PAGE_SIZE,
+  MULTI_METRIC_PAGE_SIZE_OPTIONS,
+  MULTI_METRIC_PERIOD_OPTIONS,
+  MULTI_METRIC_TARGET_FIELDS,
+  buildMultiMetricModelFields,
+  filterMultiMetricAlerts,
+  getMultiMetricDataset,
+  summarizeMultiMetricAlerts,
+  type MultiMetricLevelFilter,
+} from '../data/multiMetricReport';
+import { MultiMetricAlertFilterRow } from './MultiMetricAlertFilterRow';
+import { MultiMetricSummaryBar } from './MultiMetricSummaryBar';
 
 export const MultiMetricReportView: React.FC = () => {
   // Filter form state
-  const [metricOption, setMetricOption] = useState<string>('主机cpu利用率, 主机内存利用率');
-  const [period, setPeriod] = useState<string>('近7天');
-  const [startDate, setStartDate] = useState<string>('2026-10-09');
-  const [endDate, setEndDate] = useState<string>('2026-10-16');
+  const [metricOption, setMetricOption] = useState<string>(MULTI_METRIC_DEFAULTS.metricOption);
+  const [period, setPeriod] = useState<string>(MULTI_METRIC_DEFAULTS.period);
+  const [startDate, setStartDate] = useState<string>(MULTI_METRIC_DEFAULTS.startDate);
+  const [endDate, setEndDate] = useState<string>(MULTI_METRIC_DEFAULTS.endDate);
+  const [alertLevel, setAlertLevel] = useState<MultiMetricLevelFilter>('ALL');
+  const [alertKeyword, setAlertKeyword] = useState<string>('');
 
   // Realtime simulation ticker count
   const [refreshSeed, setRefreshSeed] = useState<number>(0);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
   // Active combo dataset
-  const currentDataset = useMemo(() => {
-    return MULTI_DATASETS[metricOption] || MULTI_DATASETS['主机cpu利用率, 主机内存利用率'];
-  }, [metricOption]);
+  const currentDataset = useMemo(() => getMultiMetricDataset(metricOption), [metricOption]);
+  const filteredAlerts = useMemo(
+    () => filterMultiMetricAlerts(currentDataset.alerts, alertLevel, alertKeyword),
+    [currentDataset, alertLevel, alertKeyword],
+  );
+  const alertSummary = useMemo(() => summarizeMultiMetricAlerts(filteredAlerts), [filteredAlerts]);
+  const totalPages = Math.max(1, Math.ceil(filteredAlerts.length / MULTI_METRIC_PAGE_SIZE));
 
-  const [selectedAlertForInspect, setSelectedAlertForInspect] = useState<MultiAlertRecord | null>(null);
+  const [selectedAlertForInspect, setSelectedAlertForInspect] = useState<MultiMetricAlertRecord | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const handleRefreshData = () => {
@@ -182,10 +76,12 @@ export const MultiMetricReportView: React.FC = () => {
   };
 
   const handleReset = () => {
-    setMetricOption('主机cpu利用率, 主机内存利用率');
-    setPeriod('近7天');
-    setStartDate('2026-10-09');
-    setEndDate('2026-10-16');
+    setMetricOption(MULTI_METRIC_DEFAULTS.metricOption);
+    setPeriod(MULTI_METRIC_DEFAULTS.period);
+    setStartDate(MULTI_METRIC_DEFAULTS.startDate);
+    setEndDate(MULTI_METRIC_DEFAULTS.endDate);
+    setAlertLevel('ALL');
+    setAlertKeyword('');
     setToastMessage('已重置多指标筛选条件');
     setTimeout(() => setToastMessage(null), 3000);
   };
@@ -208,7 +104,7 @@ export const MultiMetricReportView: React.FC = () => {
             <span>重新刷新数据</span>
           </button>
           <div className="text-xs text-slate-400 font-mono">
-            控制台实时同步: <strong className="text-cyan-400 font-bold">2026-10-16 14:30:00</strong>
+            控制台实时同步: <strong className="text-cyan-400 font-bold">{MULTI_METRIC_DEFAULTS.syncTime}</strong>
           </div>
         </div>
       </div>
@@ -222,9 +118,9 @@ export const MultiMetricReportView: React.FC = () => {
             onChange={(e) => setMetricOption(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500 max-w-xs"
           >
-            <option value="主机cpu利用率, 主机内存利用率">主机cpu利用率, 主机内存利用率</option>
-            <option value="磁盘IO, 网络丢包率">磁盘IO, 网络丢包率</option>
-            <option value="TCP连接数, 句柄占用数">TCP连接数, 句柄占用数</option>
+            {MULTI_METRIC_OPTION_KEYS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </div>
 
@@ -235,9 +131,9 @@ export const MultiMetricReportView: React.FC = () => {
             onChange={(e) => setPeriod(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500"
           >
-            <option value="近3天">近3天</option>
-            <option value="近7天">近7天</option>
-            <option value="近30天">近30天</option>
+            {MULTI_METRIC_PERIOD_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </div>
 
@@ -307,12 +203,9 @@ export const MultiMetricReportView: React.FC = () => {
       <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-3 text-xs">
         <div className="font-bold text-white text-xs border-b border-slate-800/80 pb-2">检测对象</div>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-y-3 gap-x-4 text-slate-300">
-          <div><span className="text-slate-400">主机序列号:</span> <span className="text-sky-400 font-mono font-bold hover:underline cursor-pointer">SN-46567</span></div>
-          <div><span className="text-slate-400">管理IP地址:</span> <span className="font-mono text-slate-200">220.10.51.15</span></div>
-          <div><span className="text-slate-400">业务IP地址:</span> <span className="font-mono text-slate-200">220.10.51.15</span></div>
-          <div><span className="text-slate-400">设备类型:</span> <span className="font-mono text-slate-200">server</span></div>
-          <div><span className="text-slate-400">设备名称:</span> <span className="font-mono text-slate-200">PC-001</span></div>
-          <div><span className="text-slate-400">系统信息:</span> <span className="font-mono text-slate-200">Linux 78.6.0.0</span></div>
+          {MULTI_METRIC_TARGET_FIELDS.map((field) => (
+            <div key={field.label}><span className="text-slate-400">{field.label}:</span> <span className={`font-mono ${field.valueClass ?? 'text-slate-200'}`}>{field.value}</span></div>
+          ))}
         </div>
       </div>
 
@@ -321,25 +214,9 @@ export const MultiMetricReportView: React.FC = () => {
         <div className="font-bold text-white text-xs border-b border-slate-800/80 pb-2">AI模型</div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-y-3 gap-x-4 text-slate-300 font-mono">
-          <div><span className="text-slate-400">模型ID:</span> <span className="text-slate-200">sn-190001</span></div>
-          <div><span className="text-slate-400">模型工程名称:</span> <span className="text-slate-200 font-sans">语言处理</span></div>
-          <div><span className="text-slate-400">算法名称:</span> <span className="text-slate-200 font-sans">{currentDataset.algorithmName}</span></div>
-          <div><span className="text-slate-400">评价方法:</span> <span className="text-slate-200">AUC</span></div>
-
-          <div><span className="text-slate-400">问题类型:</span> <span className="text-slate-200 font-sans">异常检测</span></div>
-          <div><span className="text-slate-400">数据类型:</span> <span className="text-slate-200 font-sans">表格数据</span></div>
-          <div><span className="text-slate-400">数据特征:</span> <span className="text-slate-200 font-sans">周期型</span></div>
-          <div><span className="text-slate-400">样本数量:</span> <span className="text-slate-200">35100</span></div>
-
-          <div><span className="text-slate-400">首次训练时间:</span> <span className="text-slate-200">2026-03-15 13:15:30</span></div>
-          <div><span className="text-slate-400">训练时长:</span> <span className="text-slate-200">3day23hours</span></div>
-          <div><span className="text-slate-400">训练结果:</span> <span className="text-rose-400 font-bold font-sans">失败</span></div>
-          <div><span className="text-slate-400">Score:</span> <span className="text-cyan-400">0.63</span></div>
-
-          <div><span className="text-slate-400">上次训练时间:</span> <span className="text-slate-200">2026-10-05 13:15:30</span></div>
-          <div><span className="text-slate-400">训练时长:</span> <span className="text-slate-200">23hours</span></div>
-          <div><span className="text-slate-400">训练结果:</span> <span className="text-emerald-400 font-bold font-sans">成功</span></div>
-          <div><span className="text-slate-400">Score:</span> <span className="text-cyan-400">0.77</span></div>
+          {buildMultiMetricModelFields(currentDataset.algorithmName).map((field, index) => (
+            <div key={`${field.label}-${index}`}><span className="text-slate-400">{field.label}:</span> <span className={`${field.valueClass ?? 'text-slate-200'} ${field.mono === false ? 'font-sans' : ''}`}>{field.value}</span></div>
+          ))}
         </div>
       </div>
 
@@ -367,8 +244,9 @@ export const MultiMetricReportView: React.FC = () => {
             <span className="bg-sky-500/20 text-sky-300 font-bold px-2.5 py-1 rounded-lg border border-sky-500/30">
               {currentDataset.metric2Label}
             </span>
-            <span className="text-slate-400 hover:text-slate-200 cursor-pointer">主机CPU iowait时间占比</span>
-            <span className="text-slate-400 hover:text-slate-200 cursor-pointer">主机CPU iowait状态占比</span>
+            {MULTI_METRIC_EXTRA_DISPLAY_METRICS.map((metric) => (
+              <span key={metric} className="text-slate-400 hover:text-slate-200 cursor-pointer">{metric}</span>
+            ))}
             <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
           </div>
 
@@ -397,7 +275,7 @@ export const MultiMetricReportView: React.FC = () => {
             <div className="relative h-56 w-full">
               <svg className="w-full h-full" viewBox="0 0 400 160" preserveAspectRatio="none">
                 {/* Y Grid lines */}
-                {[0, 20, 40, 60, 80, 100].map((v) => {
+                {MULTI_METRIC_CHART_TICKS.map((v) => {
                   const y = 140 - (v / 100) * 120;
                   return (
                     <g key={v}>
@@ -434,8 +312,8 @@ export const MultiMetricReportView: React.FC = () => {
               <div className="absolute inset-y-0 left-1/3 right-1/4 bg-cyan-500/40 rounded-full" />
             </div>
             <div className="flex justify-between text-[9px] text-slate-500 font-mono">
-              <span>2026-10-16 12:55:00</span>
-              <span>2026-10-16 14:30:00</span>
+              <span>{MULTI_METRIC_DEFAULTS.chartStartTime}</span>
+              <span>{MULTI_METRIC_DEFAULTS.chartEndTime}</span>
             </div>
           </div>
 
@@ -451,7 +329,7 @@ export const MultiMetricReportView: React.FC = () => {
 
             <div className="relative h-56 w-full">
               <svg className="w-full h-full" viewBox="0 0 400 160" preserveAspectRatio="none">
-                {[0, 20, 40, 60, 80, 100].map((v) => {
+                {MULTI_METRIC_CHART_TICKS.map((v) => {
                   const y = 140 - (v / 100) * 120;
                   return (
                     <g key={v}>
@@ -486,8 +364,8 @@ export const MultiMetricReportView: React.FC = () => {
               <div className="absolute inset-y-0 left-1/3 right-1/4 bg-cyan-500/40 rounded-full" />
             </div>
             <div className="flex justify-between text-[9px] text-slate-500 font-mono">
-              <span>2026-10-16 12:55:00</span>
-              <span>2026-10-16 14:30:00</span>
+              <span>{MULTI_METRIC_DEFAULTS.chartStartTime}</span>
+              <span>{MULTI_METRIC_DEFAULTS.chartEndTime}</span>
             </div>
           </div>
         </div>
@@ -498,9 +376,18 @@ export const MultiMetricReportView: React.FC = () => {
         <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
           <div className="font-bold text-white text-xs">告警列表</div>
           <div className="text-xs text-slate-400 font-mono">
-            当前多指标关联列表: <strong className="text-cyan-400 font-mono">{currentDataset.alerts.length}</strong> 条记录
+            当前多指标关联列表: <strong className="text-cyan-400 font-mono">{filteredAlerts.length}</strong> / {currentDataset.alerts.length} 条记录
           </div>
         </div>
+
+        <MultiMetricAlertFilterRow
+          alerts={currentDataset.alerts}
+          level={alertLevel}
+          keyword={alertKeyword}
+          onLevelChange={setAlertLevel}
+          onKeywordChange={setAlertKeyword}
+        />
+        <MultiMetricSummaryBar summary={alertSummary} datasetTotal={currentDataset.alerts.length} />
 
         {/* Table Container */}
         <div className="overflow-x-auto rounded-xl border border-slate-800/80">
@@ -517,7 +404,7 @@ export const MultiMetricReportView: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-mono">
-              {currentDataset.alerts.map((row) => (
+              {filteredAlerts.map((row) => (
                 <tr key={row.id} className="hover:bg-slate-900/60 transition-colors">
                   <td className="py-3 px-3 text-slate-400 font-bold whitespace-nowrap">{row.id}</td>
                   <td className="py-3 px-3 text-slate-200 whitespace-nowrap">{row.checkTime}</td>
@@ -553,25 +440,35 @@ export const MultiMetricReportView: React.FC = () => {
                   </td>
                 </tr>
               ))}
+              {filteredAlerts.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-8 px-3 text-center text-slate-400 font-sans">
+                    当前筛选条件下暂无告警记录，请调整告警级别或关键字
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
 
         {/* Bottom Pagination Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 border-t border-slate-800/80 pt-3">
-          <div>共{currentDataset.alerts.length}条记录 第1/{Math.max(1, Math.ceil(currentDataset.alerts.length / ALERT_PAGE_SIZE))}页</div>
+          <div>共{filteredAlerts.length}条记录 第1/{totalPages}页</div>
           <div className="flex items-center gap-1 font-mono">
             <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&lt;</button>
-            <button className="px-2.5 py-1 bg-sky-500 text-white font-bold rounded">1</button>
-            <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">2</button>
-            <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">3</button>
-            <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">4</button>
-            <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">5</button>
+            {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+              <button
+                key={page}
+                className={page === 1 ? 'px-2.5 py-1 bg-sky-500 text-white font-bold rounded' : 'px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white'}
+              >
+                {page}
+              </button>
+            ))}
             <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&gt;</button>
-            <select className="bg-slate-900 border border-slate-800 text-slate-300 rounded px-2 py-1 ml-2">
-              <option>5条/页</option>
-              <option>10条/页</option>
-              <option>20条/页</option>
+            <select defaultValue={MULTI_METRIC_PAGE_SIZE} className="bg-slate-900 border border-slate-800 text-slate-300 rounded px-2 py-1 ml-2">
+              {MULTI_METRIC_PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>{size}条/页</option>
+              ))}
             </select>
             <span className="ml-2">跳至</span>
             <input
@@ -604,7 +501,7 @@ export const MultiMetricReportView: React.FC = () => {
               <div>告警级别: <span className="text-rose-400 font-bold font-sans">{selectedAlertForInspect.level}</span></div>
               <div>关联正文: <span className="text-slate-300 font-sans">{selectedAlertForInspect.body}</span></div>
               <div className="p-3 bg-slate-900 rounded-lg border border-slate-800 text-cyan-300 font-sans leading-relaxed">
-                🔗 跨多指标特征相关性计算表明，{currentDataset.metric1Label} 与 {currentDataset.metric2Label} 具有 0.89 互信息联合波动特征。
+                🔗 跨多指标特征相关性计算表明，{currentDataset.metric1Label} 与 {currentDataset.metric2Label} 具有 {MULTI_METRIC_CORRELATION} 互信息联合波动特征。
               </div>
             </div>
 

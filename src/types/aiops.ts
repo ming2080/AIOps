@@ -812,3 +812,46 @@ export interface DynamicThresholdSummary {
   /** 最近一条告警时间（无记录时为 null） */
   latestAlertTime: string | null;
 }
+
+/** 多指标异常检测报告：告警级别 */
+export type MultiMetricAlertLevel = '重大异常' | '高级异常' | '中级异常' | '一般异常';
+
+/** 多指标异常检测报告：一条关联告警记录 */
+export interface MultiMetricAlertRecord {
+  id: number;
+  checkTime: string;
+  alertTime: string;
+  level: MultiMetricAlertLevel;
+  title: string;
+  body: string;
+}
+
+/** 多指标异常检测报告：一个指标组合数据集 */
+export interface MultiMetricDatasetCombo {
+  name: string;
+  metric1Label: string;
+  metric2Label: string;
+  metric1Value: string;
+  metric2Value: string;
+  totalPoints: number;
+  alertCount: number;
+  algorithmName: string;
+  lastCheckTime: string;
+  alerts: MultiMetricAlertRecord[];
+}
+
+/** 多指标异常检测报告：检测对象 / AI 模型信息字段 */
+export interface MultiMetricInfoField {
+  label: string;
+  value: string;
+  mono?: boolean;
+  valueClass?: string;
+}
+
+/** 多指标异常检测报告汇总：全部由传入（筛选后）告警列表推导 */
+export interface MultiMetricSummary {
+  total: number;
+  byLevel: Record<MultiMetricAlertLevel, number>;
+  latestAlertTime: string | null;
+  earliestAlertTime: string | null;
+}
