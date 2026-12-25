@@ -12,221 +12,40 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { calcAlertRatePercent } from '../data/alertRate';
+import {
+  SCENARIO_CHART_LEGEND,
+  SCENARIO_CHART_TICKS,
+  SCENARIO_DATASETS,
+  SCENARIO_DEFAULTS,
+  SCENARIO_DEFAULT_TOOLTIP,
+  SCENARIO_LEVEL_RANGES,
+  SCENARIO_METRIC_OPTIONS,
+  SCENARIO_MODEL_FIELDS,
+  SCENARIO_PAGE_SIZE,
+  SCENARIO_PAGE_SIZE_OPTIONS,
+  SCENARIO_PERIOD_OPTIONS,
+  SCENARIO_RESOURCE_POOL,
+  SCENARIO_TARGET_FIELDS,
+  filterScenarioAnomalies,
+  scenarioTabNames,
+  summarizeScenarioAnomalies,
+  type ScenarioLevelFilter,
+} from '../data/metricScenarioReport';
+import { MetricScenarioFilterRow } from './MetricScenarioFilterRow';
+import { MetricScenarioSummaryBar } from './MetricScenarioSummaryBar';
 
-interface ScenarioAnomalyRecord {
-  id: number;
-  checkTime: string;
-  alertTime: string;
-  exceedDegree: string;
-  level: '超限非告警' | '警告告警' | '高级告警' | '重大告警';
-  title: string;
-  body: string;
-  actualVal: string;
-  fittedVal: string;
-}
-
-interface ScenarioMetricDataset {
-  scenarioName: string;
-  totalPoints: number;
-  alertCount: number;
-  upperBreachCount: number;
-  lowerBreachCount: number;
-  currentVal: string;
-  upperLimit: string;
-  lowerLimit: string;
-  lastCheckTime: string;
-  anomalies: ScenarioAnomalyRecord[];
-}
-
-const SCENARIO_DATASETS: Record<string, ScenarioMetricDataset> = {
-  '主机CPU利用率': {
-    scenarioName: '主机CPU利用率',
-    totalPoints: 135,
-    alertCount: 5,
-
-    upperBreachCount: 22,
-    lowerBreachCount: 13,
-    currentVal: '61%',
-    upperLimit: '59%',
-    lowerLimit: '12%',
-    lastCheckTime: '2026-10-16 09:30:23',
-    anomalies: [
-      {
-        id: 1,
-        checkTime: '2026-10-16 14:30:00',
-        alertTime: '2026-10-16 14:30:00',
-        exceedDegree: '0%-30%',
-        level: '超限非告警',
-        title: '注塑模具温度偏高',
-        body: '当前温度61%，超出正常范围但未达阈值',
-        actualVal: '61%',
-        fittedVal: '38%',
-      },
-      {
-        id: 2,
-        checkTime: '2026-10-16 13:45:00',
-        alertTime: '2026-10-16 13:45:00',
-        exceedDegree: '30%-50%',
-        level: '警告告警',
-        title: '光伏板电压波动风险',
-        body: '指标已超出40%',
-        actualVal: '82%',
-        fittedVal: '40%',
-      },
-      {
-        id: 3,
-        checkTime: '2026-10-16 12:20:00',
-        alertTime: '2026-10-16 12:20:00',
-        exceedDegree: '50%-70%',
-        level: '高级告警',
-        title: '空压机排气压力持续偏低',
-        body: '压力连续30分钟低于设定值，需检查泄漏',
-        actualVal: '76%',
-        fittedVal: '25%',
-      },
-      {
-        id: 4,
-        checkTime: '2026-10-16 11:10:00',
-        alertTime: '2026-10-16 11:10:00',
-        exceedDegree: '70%-90%',
-        level: '重大告警',
-        title: '车床主轴振动幅值急剧上升',
-        body: '振动峰值接近报警上限，存在断裂风险',
-        actualVal: '88%',
-        fittedVal: '12%',
-      },
-      {
-        id: 5,
-        checkTime: '2026-10-16 10:05:00',
-        alertTime: '2026-10-16 10:05:00',
-        exceedDegree: '90%-100%',
-        level: '重大告警',
-        title: '工业网关CPU负载逼近极限',
-        body: 'CPU占用率已达95%，可能引发通信中断',
-        actualVal: '95%',
-        fittedVal: '5%',
-      },
-      {
-        id: 6,
-        checkTime: '2026-10-16 09:30:00',
-        alertTime: '2026-10-16 09:30:00',
-        exceedDegree: '30%-50%',
-        level: '警告告警',
-        title: '变压器油温升高趋势明显',
-        body: '油温上升速率超过正常值2倍',
-        actualVal: '78%',
-        fittedVal: '42%',
-      },
-      {
-        id: 7,
-        checkTime: '2026-10-15 16:15:00',
-        alertTime: '2026-10-15 16:15:00',
-        exceedDegree: '0%-30%',
-        level: '超限非告警',
-        title: '冷却水流量轻微波动',
-        body: '流量在允许范围内波动，无影响',
-        actualVal: '65%',
-        fittedVal: '35%',
-      },
-      {
-        id: 8,
-        checkTime: '2026-10-15 14:40:00',
-        alertTime: '2026-10-15 14:40:00',
-        exceedDegree: '50%-70%',
-        level: '高级告警',
-        title: '除尘系统滤袋压差异常增大',
-        body: '压差增长速度加快，可能存在堵塞',
-        actualVal: '72%',
-        fittedVal: '28%',
-      },
-      {
-        id: 9,
-        checkTime: '2026-10-15 10:25:00',
-        alertTime: '2026-10-15 10:25:00',
-        exceedDegree: '70%-90%',
-        level: '重大告警',
-        title: '气体浓度监测异常波动',
-        body: 'CO浓度出现尖峰，疑似泄漏源附近',
-        actualVal: '85%',
-        fittedVal: '15%',
-      },
-      {
-        id: 10,
-        checkTime: '2026-10-15 08:10:00',
-        alertTime: '2026-10-15 08:10:00',
-        exceedDegree: '30%-50%',
-        level: '警告告警',
-        title: '液位传感器数据漂移趋势',
-        body: '液位显示值持续偏离历史曲线',
-        actualVal: '70%',
-        fittedVal: '45%',
-      },
-    ],
-  },
-  '主机CPU近5分钟平均负载': {
-    scenarioName: '主机CPU近5分钟平均负载',
-    totalPoints: 180,
-    alertCount: 3,
-
-    upperBreachCount: 15,
-    lowerBreachCount: 8,
-    currentVal: '3.85',
-    upperLimit: '3.50',
-    lowerLimit: '0.20',
-    lastCheckTime: '2026-10-16 14:25:00',
-    anomalies: [
-      {
-        id: 1,
-        checkTime: '2026-10-16 14:15:00',
-        alertTime: '2026-10-16 14:15:00',
-        exceedDegree: '30%-50%',
-        level: '警告告警',
-        title: '短期计算密集任务爆发',
-        body: '5分钟平均 Load Average 骤增至 3.85',
-        actualVal: '3.85',
-        fittedVal: '2.10',
-      },
-    ],
-  },
-  '主机CPU近15分钟平均负载': {
-    scenarioName: '主机CPU近15分钟平均负载',
-    totalPoints: 140,
-    alertCount: 2,
-
-    upperBreachCount: 10,
-    lowerBreachCount: 5,
-    currentVal: '2.90',
-    upperLimit: '3.00',
-    lowerLimit: '0.30',
-    lastCheckTime: '2026-10-16 14:20:00',
-    anomalies: [
-      {
-        id: 1,
-        checkTime: '2026-10-16 13:00:00',
-        alertTime: '2026-10-16 13:00:00',
-        exceedDegree: '0%-30%',
-        level: '超限非告警',
-        title: '15分钟负载持续阴跌恢复中',
-        body: '负载均值缓慢回落至正常区间',
-        actualVal: '2.90',
-        fittedVal: '2.60',
-      },
-    ],
-  },
-};
-
-// 告警记录分页：总记录数由当前场景数据集的异常列表推导，总页数由总记录数与每页条数推导（10 条/页）
-const ALERT_PAGE_SIZE = 10;
 
 export const MetricScenarioReportView: React.FC = () => {
   // Search filter states
-  const [selectedMetric, setSelectedMetric] = useState<string>('主机cpu利用率');
-  const [period, setPeriod] = useState<string>('近7天');
-  const [startDate, setStartDate] = useState<string>('2026-10-09');
-  const [endDate, setEndDate] = useState<string>('2026-10-16');
+  const [selectedMetric, setSelectedMetric] = useState<string>(SCENARIO_DEFAULTS.metricOption);
+  const [period, setPeriod] = useState<string>(SCENARIO_DEFAULTS.period);
+  const [startDate, setStartDate] = useState<string>(SCENARIO_DEFAULTS.startDate);
+  const [endDate, setEndDate] = useState<string>(SCENARIO_DEFAULTS.endDate);
 
   // Scenario Tab state
-  const [activeScenarioTab, setActiveScenarioTab] = useState<string>('主机CPU利用率');
+  const [activeScenarioTab, setActiveScenarioTab] = useState<string>(SCENARIO_DEFAULTS.activeTab);
+  const [levelFilter, setLevelFilter] = useState<ScenarioLevelFilter>('ALL');
+  const [keyword, setKeyword] = useState<string>('');
 
   // Realtime simulation state
   const [refreshSeed, setRefreshSeed] = useState<number>(0);
@@ -242,23 +61,20 @@ export const MetricScenarioReportView: React.FC = () => {
     isBreach: boolean;
     x: number;
     y: number;
-  } | null>({
-    time: '2026-10-16 13:30:00',
-    actualVal: '82%',
-    baselineVal: '40%',
-    upperVal: '58%',
-    lowerVal: '0%',
-    isBreach: true,
-    x: 350,
-    y: 80,
-  });
+  } | null>(SCENARIO_DEFAULT_TOOLTIP);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Active dataset
   const currentDataset = useMemo(() => {
-    return SCENARIO_DATASETS[activeScenarioTab] || SCENARIO_DATASETS['主机CPU利用率'];
+    return SCENARIO_DATASETS[activeScenarioTab] || SCENARIO_DATASETS[SCENARIO_DEFAULTS.activeTab];
   }, [activeScenarioTab]);
+
+  const filteredAnomalies = useMemo(
+    () => filterScenarioAnomalies(currentDataset.anomalies, levelFilter, keyword),
+    [currentDataset, levelFilter, keyword],
+  );
+  const summary = useMemo(() => summarizeScenarioAnomalies(filteredAnomalies), [filteredAnomalies]);
 
   const handleRefreshData = () => {
     setIsRefreshing(true);
@@ -276,10 +92,12 @@ export const MetricScenarioReportView: React.FC = () => {
   };
 
   const handleReset = () => {
-    setSelectedMetric('主机cpu利用率');
-    setPeriod('近7天');
-    setStartDate('2026-10-09');
-    setEndDate('2026-10-16');
+    setSelectedMetric(SCENARIO_DEFAULTS.metricOption);
+    setPeriod(SCENARIO_DEFAULTS.period);
+    setStartDate(SCENARIO_DEFAULTS.startDate);
+    setEndDate(SCENARIO_DEFAULTS.endDate);
+    setLevelFilter('ALL');
+    setKeyword('');
     setToastMessage('已重置场景筛选条件');
     setTimeout(() => setToastMessage(null), 3000);
   };
@@ -302,7 +120,7 @@ export const MetricScenarioReportView: React.FC = () => {
             <span>重新更新数据</span>
           </button>
           <div className="text-xs text-slate-400 font-mono">
-            控制台实时同步: <strong className="text-cyan-400 font-bold">2026-10-16 14:30:00</strong>
+            控制台实时同步: <strong className="text-cyan-400 font-bold">{SCENARIO_DEFAULTS.syncTime}</strong>
           </div>
         </div>
       </div>
@@ -316,8 +134,9 @@ export const MetricScenarioReportView: React.FC = () => {
             onChange={(e) => setSelectedMetric(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500"
           >
-            <option value="主机cpu利用率">主机cpu利用率</option>
-            <option value="主机内存利用率">主机内存利用率</option>
+            {SCENARIO_METRIC_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </div>
 
@@ -328,9 +147,9 @@ export const MetricScenarioReportView: React.FC = () => {
             onChange={(e) => setPeriod(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500"
           >
-            <option value="近3天">近3天</option>
-            <option value="近7天">近7天</option>
-            <option value="近30天">近30天</option>
+            {SCENARIO_PERIOD_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </div>
 
@@ -379,10 +198,10 @@ export const MetricScenarioReportView: React.FC = () => {
 
         {/* 3 Scenario Tabs Matching Screenshot 1 */}
         <div className="grid grid-cols-3 bg-slate-900/60 p-1.5 rounded-2xl border border-slate-800/80 text-xs text-center font-medium">
-          {['主机CPU利用率', '主机CPU近5分钟平均负载', '主机CPU近15分钟平均负载'].map((tab) => (
+          {scenarioTabNames().map((tab) => (
             <button
               key={tab}
-              onClick={() => setActiveScenarioTab(tab)}
+              onClick={() => { setActiveScenarioTab(tab); setLevelFilter('ALL'); setKeyword(''); }}
               className={`py-2.5 rounded-xl transition-all ${
                 activeScenarioTab === tab
                   ? 'bg-slate-800 text-white font-bold shadow-md shadow-slate-950/50'
@@ -408,13 +227,11 @@ export const MetricScenarioReportView: React.FC = () => {
       <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-3 text-xs">
         <div className="font-bold text-white text-xs border-b border-slate-800/80 pb-2">检测对象</div>
         <div className="grid grid-cols-1 md:grid-cols-5 gap-y-3 gap-x-4 text-slate-300">
-          <div><span className="text-slate-400">主机序列号:</span> <span className="text-sky-400 font-mono font-bold hover:underline cursor-pointer">SN-46567</span></div>
-          <div><span className="text-slate-400">主机IP地址:</span> <span className="font-mono text-slate-200">220.10.51.15</span></div>
-          <div><span className="text-slate-400">设备类型:</span> <span className="font-mono text-slate-200">server</span></div>
-          <div><span className="text-slate-400">设备名称:</span> <span className="font-mono text-slate-200">PC-001</span></div>
-          <div><span className="text-slate-400">系统信息:</span> <span className="font-mono text-slate-200">Linux 78.6.0.0</span></div>
+          {SCENARIO_TARGET_FIELDS.map((field) => (
+            <div key={field.label}><span className="text-slate-400">{field.label}:</span> <span className={`font-mono ${field.valueClass ?? 'text-slate-200'}`}>{field.value}</span></div>
+          ))}
           <div className="md:col-span-5 pt-1 text-slate-300">
-            <span className="text-slate-400">资源池:</span> <span className="text-cyan-300 font-semibold font-sans">省级IT云|华北二|呼池|呼池-虚拟015</span> <span className="text-slate-500 text-[11px]">(按照资源池级别显示)</span>
+            <span className="text-slate-400">{SCENARIO_RESOURCE_POOL.label}:</span> <span className="text-cyan-300 font-semibold font-sans">{SCENARIO_RESOURCE_POOL.value}</span> <span className="text-slate-500 text-[11px]">{SCENARIO_RESOURCE_POOL.note}</span>
           </div>
         </div>
       </div>
@@ -424,25 +241,9 @@ export const MetricScenarioReportView: React.FC = () => {
         <div className="font-bold text-white text-xs border-b border-slate-800/80 pb-2">AI模型</div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-y-3 gap-x-4 text-slate-300 font-mono">
-          <div><span className="text-slate-400">模型ID:</span> <span className="text-slate-200">sn-190001</span></div>
-          <div><span className="text-slate-400">模型工程名称:</span> <span className="text-slate-200 font-sans">语言处理</span></div>
-          <div><span className="text-slate-400">算法名称:</span> <span className="text-slate-200 font-sans">线性回归</span></div>
-          <div><span className="text-slate-400">评价方法:</span> <span className="text-slate-200">AUC</span></div>
-
-          <div><span className="text-slate-400">问题类型:</span> <span className="text-slate-200 font-sans">异常检测</span></div>
-          <div><span className="text-slate-400">数据类型:</span> <span className="text-slate-200 font-sans">时间序列</span></div>
-          <div><span className="text-slate-400">数据特征:</span> <span className="text-slate-200 font-sans">周期型</span></div>
-          <div><span className="text-slate-400">样本数量:</span> <span className="text-slate-200">35100</span></div>
-
-          <div><span className="text-slate-400">首次训练完成时间:</span> <span className="text-slate-200">2026-03-15 13:15:30</span></div>
-          <div><span className="text-slate-400">训练时长:</span> <span className="text-slate-200">3day23hours</span></div>
-          <div><span className="text-slate-400">训练结果:</span> <span className="text-rose-400 font-bold font-sans">失败</span></div>
-          <div><span className="text-slate-400">Score:</span> <span className="text-cyan-400">0.63</span></div>
-
-          <div><span className="text-slate-400">最新训练完成时间:</span> <span className="text-slate-200">2026-10-05 13:15:30</span></div>
-          <div><span className="text-slate-400">训练时长:</span> <span className="text-slate-200">23hours</span></div>
-          <div><span className="text-slate-400">训练结果:</span> <span className="text-emerald-400 font-bold font-sans">成功</span></div>
-          <div><span className="text-slate-400">Score:</span> <span className="text-cyan-400">0.77</span></div>
+          {SCENARIO_MODEL_FIELDS.map((field, idx) => (
+            <div key={`${field.label}-${idx}`}><span className="text-slate-400">{field.label}:</span> <span className={`${field.mono === false ? 'font-sans' : ''} ${field.valueClass ?? 'text-slate-200'}`}>{field.value}</span></div>
+          ))}
         </div>
       </div>
 
@@ -456,27 +257,17 @@ export const MetricScenarioReportView: React.FC = () => {
               <span>{activeScenarioTab}: <strong className="text-cyan-400">{currentDataset.currentVal}</strong></span>
             </div>
             <div className="text-slate-300">
-              AI结论: 最新检测性能上限{currentDataset.upperLimit}，下限{currentDataset.lowerLimit}，当前值{currentDataset.currentVal}，超出上限范围为 <span className="text-rose-500 font-bold">0%-50%</span>
+              AI结论: 最新检测性能上限{currentDataset.upperLimit}，下限{currentDataset.lowerLimit}，当前值{currentDataset.currentVal}，超出上限范围为 <span className="text-rose-500 font-bold">{SCENARIO_DEFAULTS.exceedConclusion}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-4 text-[11px] text-slate-300">
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-sky-500/20 border border-sky-400/50 inline-block" />
-              动态区间
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-1 bg-slate-400 inline-block" />
-              动态基线
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-1 bg-cyan-400 inline-block" />
-              实际值
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
-              告警点
-            </span>
+            {SCENARIO_CHART_LEGEND.map((item) => (
+              <span key={item.label} className="flex items-center gap-1.5">
+                <span className={item.swatchClass} />
+                {item.label}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -490,7 +281,7 @@ export const MetricScenarioReportView: React.FC = () => {
               </linearGradient>
             </defs>
 
-            {[0, 20, 40, 60, 80, 100].map((val) => {
+            {SCENARIO_CHART_TICKS.map((val) => {
               const y = 180 - (val / 100) * 160;
               return (
                 <g key={val}>
@@ -552,11 +343,11 @@ export const MetricScenarioReportView: React.FC = () => {
 
         {/* Range Slider Preview Below Chart */}
         <div className="bg-slate-900/60 p-2 rounded-xl border border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500 font-mono">
-          <span>2026-10-16 12:55:00</span>
+          <span>{SCENARIO_DEFAULTS.chartStartTime}</span>
           <div className="h-2 w-full mx-4 bg-slate-800 rounded-full relative overflow-hidden">
             <div className="absolute inset-y-0 left-1/4 right-1/4 bg-cyan-500/30 border border-cyan-400/50 rounded-full" />
           </div>
-          <span>2026-10-16 14:30:00</span>
+          <span>{SCENARIO_DEFAULTS.chartEndTime}</span>
         </div>
       </div>
 
@@ -565,10 +356,9 @@ export const MetricScenarioReportView: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
           <div className="font-bold text-white text-xs">异常列表</div>
           <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 font-mono">
-            <span>低级告警: <strong className="text-slate-200">0%-50%</strong></span>
-            <span>中级告警: <strong className="text-slate-200">50%-100%</strong></span>
-            <span>高级告警: <strong className="text-slate-200">100%-200%</strong></span>
-            <span>重大告警: <strong className="text-slate-200">超过200%</strong></span>
+            {SCENARIO_LEVEL_RANGES.map((item) => (
+              <span key={item.label}>{item.label}: <strong className="text-slate-200">{item.range}</strong></span>
+            ))}
 
             <button className="ml-2 px-3 py-1 bg-sky-500 hover:bg-sky-400 text-white font-bold rounded-xl transition-all shadow-md shadow-sky-500/20 flex items-center gap-1 font-sans">
               <Sliders className="w-3.5 h-3.5" />
@@ -576,6 +366,15 @@ export const MetricScenarioReportView: React.FC = () => {
             </button>
           </div>
         </div>
+
+        <MetricScenarioFilterRow
+          anomalies={currentDataset.anomalies}
+          level={levelFilter}
+          keyword={keyword}
+          onLevelChange={setLevelFilter}
+          onKeywordChange={setKeyword}
+        />
+        <MetricScenarioSummaryBar summary={summary} datasetTotal={currentDataset.anomalies.length} />
 
         {/* Table Container */}
         <div className="overflow-x-auto rounded-xl border border-slate-800/80">
@@ -594,7 +393,7 @@ export const MetricScenarioReportView: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-mono">
-              {currentDataset.anomalies.map((row) => (
+              {filteredAnomalies.map((row) => (
                 <tr key={row.id} className="hover:bg-slate-900/60 transition-colors">
                   <td className="py-3 px-3 text-slate-400 font-bold whitespace-nowrap">{row.id}</td>
                   <td className="py-3 px-3 text-slate-200 whitespace-nowrap">{row.checkTime}</td>
@@ -622,13 +421,20 @@ export const MetricScenarioReportView: React.FC = () => {
                   <td className="py-3 px-3 text-slate-300 whitespace-nowrap">{row.fittedVal}</td>
                 </tr>
               ))}
+              {filteredAnomalies.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="py-6 px-3 text-center text-slate-400 font-sans">
+                    无符合当前筛选条件的异常记录
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
 
         {/* Bottom Pagination Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 border-t border-slate-800/80 pt-3">
-          <div>共{currentDataset.anomalies.length}条记录 第1/{Math.max(1, Math.ceil(currentDataset.anomalies.length / ALERT_PAGE_SIZE))}页</div>
+          <div>共{filteredAnomalies.length}条记录 第1/{Math.max(1, Math.ceil(filteredAnomalies.length / SCENARIO_PAGE_SIZE))}页</div>
           <div className="flex items-center gap-1 font-mono">
             <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&lt;</button>
             <button className="px-2.5 py-1 bg-sky-500 text-white font-bold rounded">1</button>
@@ -638,9 +444,9 @@ export const MetricScenarioReportView: React.FC = () => {
             <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">5</button>
             <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&gt;</button>
             <select className="bg-slate-900 border border-slate-800 text-slate-300 rounded px-2 py-1 ml-2">
-              <option>10条/页</option>
-              <option>20条/页</option>
-              <option>50条/页</option>
+              {SCENARIO_PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size}>{size}条/页</option>
+              ))}
             </select>
             <span className="ml-2">跳至</span>
             <input

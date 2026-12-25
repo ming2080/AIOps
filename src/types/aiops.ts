@@ -855,3 +855,58 @@ export interface MultiMetricSummary {
   latestAlertTime: string | null;
   earliestAlertTime: string | null;
 }
+
+/** 单指标场景报告：告警级别 */
+export type ScenarioAlertLevel = '超限非告警' | '警告告警' | '高级告警' | '重大告警';
+
+/** 单指标场景报告：一条异常记录 */
+export interface ScenarioAnomalyRecord {
+  id: number;
+  checkTime: string;
+  alertTime: string;
+  exceedDegree: string;
+  level: ScenarioAlertLevel;
+  title: string;
+  body: string;
+  actualVal: string;
+  fittedVal: string;
+}
+
+/** 单指标场景报告：一个场景数据集 */
+export interface ScenarioMetricDataset {
+  scenarioName: string;
+  totalPoints: number;
+  alertCount: number;
+  upperBreachCount: number;
+  lowerBreachCount: number;
+  currentVal: string;
+  upperLimit: string;
+  lowerLimit: string;
+  lastCheckTime: string;
+  anomalies: ScenarioAnomalyRecord[];
+}
+
+/** 单指标场景报告：检测对象 / AI 模型信息字段 */
+export interface ScenarioInfoField {
+  label: string;
+  value: string;
+  mono?: boolean;
+  valueClass?: string;
+}
+
+/** 单指标场景报告：级别超限范围说明 */
+export interface ScenarioLevelRange {
+  label: string;
+  range: string;
+}
+
+/** 单指标场景报告汇总：全部由传入（筛选后）异常列表推导 */
+export interface ScenarioSummary {
+  total: number;
+  byLevel: Record<ScenarioAlertLevel, number>;
+  /** 出现最多的超限程度区间（无记录时为 null） */
+  topExceedDegree: string | null;
+  topExceedCount: number;
+  latestAlertTime: string | null;
+  earliestAlertTime: string | null;
+}
