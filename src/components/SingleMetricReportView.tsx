@@ -3,178 +3,43 @@ import {
   Search,
   RotateCcw,
   Activity,
-  Layers,
-  BarChart2,
   CheckCircle2,
-  ChevronDown,
-  Eye,
   RefreshCw,
   Sparkles,
-  X,
-  AlertCircle,
 } from 'lucide-react';
-
-interface SingleAlertRecord {
-  id: number;
-  checkTime: string;
-  alertTime: string;
-  level: '重大告警' | '高级告警' | '中级告警' | '一般告警';
-  title: string;
-  body: string;
-  actualVal: string;
-}
-
-interface SingleMetricDataset {
-  metricName: string;
-  subDevice: string;
-  lastCheckTime: string;
-  currentVal: string;
-  algorithmName: string;
-  alerts: SingleAlertRecord[];
-}
-
-const SINGLE_DATASETS: Record<string, SingleMetricDataset> = {
-  '主机cpu利用率': {
-    metricName: '主机cpu利用率',
-    subDevice: 'GE 1/1/1',
-    lastCheckTime: '2026-10-16 14:30:00',
-    currentVal: '61%',
-    algorithmName: 'Prophet-V2 (单指标时序分解)',
-    alerts: [
-      {
-        id: 1,
-        checkTime: '2026-10-16 14:30:00',
-        alertTime: '2026-10-16 14:30:00',
-        level: '重大告警',
-        title: '注塑机主机电机温度过高',
-        body: '主电机温度达98°C，超过阈值85°C',
-        actualVal: '98.2°C',
-      },
-      {
-        id: 2,
-        checkTime: '2026-10-16 13:30:00',
-        alertTime: '2026-10-16 13:30:00',
-        level: '高级告警',
-        title: '光伏板电压波动异常',
-        body: '电压突降至18V，低于正常范围 (22±2V)',
-        actualVal: '17.8V',
-      },
-      {
-        id: 3,
-        checkTime: '2026-10-16 12:15:00',
-        alertTime: '2026-10-16 12:15:00',
-        level: '中级告警',
-        title: '中级告警空压机排气压力偏低',
-        body: '排气压力为6.2bar，低于设定值7.0bar',
-        actualVal: '6.2bar',
-      },
-      {
-        id: 4,
-        checkTime: '2026-10-16 11:45:00',
-        alertTime: '2026-10-16 11:45:00',
-        level: '高级告警',
-        title: '车床主轴振动幅值超标',
-        body: '振动加速度峰值达5.2m/s²，超限4.0',
-        actualVal: '5.2 m/s²',
-      },
-      {
-        id: 5,
-        checkTime: '2026-10-16 10:20:00',
-        alertTime: '2026-10-16 10:20:00',
-        level: '一般告警',
-        title: '冷却水流量不足',
-        body: '流量计读数仅12L/min，低于最低要求15L/min',
-        actualVal: '12 L/min',
-      },
-      {
-        id: 6,
-        checkTime: '2026-10-16 09:50:00',
-        alertTime: '2026-10-16 09:50:00',
-        level: '重大告警',
-        title: '变压器油温持续上升',
-        body: '油温已连续5分钟高于90°C，存在过热风险',
-        actualVal: '92.1°C',
-      },
-      {
-        id: 7,
-        checkTime: '2026-10-16 08:40:00',
-        alertTime: '2026-10-16 08:40:00',
-        level: '高级告警',
-        title: '工业网关CPU使用率异常高',
-        body: 'CPU占用率达98%，可能引发通信中断',
-        actualVal: '98%',
-      },
-      {
-        id: 8,
-        checkTime: '2026-10-15 07:35:00',
-        alertTime: '2026-10-15 07:35:00',
-        level: '中级告警',
-        title: '除尘系统滤袋压差增大',
-        body: '压差达到2.1kPa，接近报警阈值2.5kPa',
-        actualVal: '2.1 kPa',
-      },
-      {
-        id: 9,
-        checkTime: '2026-10-15 06:10:00',
-        alertTime: '2026-10-15 06:10:00',
-        level: '一般告警',
-        title: '液位传感器数据漂移',
-        body: '液位显示值波动频繁，误差大于±3%',
-        actualVal: '45.7% (波动)',
-      },
-      {
-        id: 10,
-        checkTime: '2026-10-15 05:05:00',
-        alertTime: '2026-10-15 05:05:00',
-        level: '重大告警',
-        title: '气体泄漏检测仪触发',
-        body: 'CO浓度达到15ppm，超过安全阈值10ppm',
-        actualVal: '15 ppm',
-      },
-    ],
-  },
-  '主机内存利用率': {
-    metricName: '主机内存利用率',
-    subDevice: 'GE 1/1/1',
-    lastCheckTime: '2026-10-16 14:28:00',
-    currentVal: '78%',
-    algorithmName: 'Arima-ML (时序残差拟合)',
-    alerts: [
-      {
-        id: 1,
-        checkTime: '2026-10-16 14:10:00',
-        alertTime: '2026-10-16 14:10:00',
-        level: '高级告警',
-        title: 'Java 虚拟机堆内存溢出预警',
-        body: 'Heap Memory 使用率达到 92%，GC 耗时显著增加',
-        actualVal: '92.4%',
-      },
-      {
-        id: 2,
-        checkTime: '2026-10-16 12:00:00',
-        alertTime: '2026-10-16 12:00:00',
-        level: '重大告警',
-        title: 'Linux OOM Killer 告警触发',
-        body: '系统可用物理内存低于 256MB，触发内核保护机制',
-        actualVal: '98.7%',
-      },
-    ],
-  },
-};
-
 import { DAILY_ALERT_STATS, TOTAL_DAILY_ALERTS, DAILY_STATS_DAYS, LATEST_DAY_STATS } from '../data/dailyAlertStats';
 import { calcAlertLevelRatePercent } from '../data/alertRate';
-
-// 告警记录分页：每页条数固定，总记录数与总页数由当前指标告警列表长度推导
-const ALERT_PAGE_SIZE = 10;
+import type { SingleMetricAlertRecord } from '../types/aiops';
+import {
+  SINGLE_ALERT_PAGE_SIZE,
+  SINGLE_CHART_LEGEND,
+  SINGLE_CHART_TICKS,
+  SINGLE_DATASETS,
+  SINGLE_DEFAULT_TOOLTIP,
+  SINGLE_METRIC_DEFAULTS,
+  SINGLE_METRIC_OPTIONS,
+  SINGLE_PAGE_SIZE_OPTIONS,
+  SINGLE_PERIOD_OPTIONS,
+  SINGLE_SUB_DEVICE_OPTIONS,
+  filterSingleMetricAlerts,
+  summarizeSingleMetricAlerts,
+  type SingleLevelFilter,
+} from '../data/singleMetricReport';
+import { SingleMetricAlertFilterRow } from './SingleMetricAlertFilterRow';
+import { SingleMetricSummaryBar } from './SingleMetricSummaryBar';
+import { SingleMetricTargetModelPanel } from './SingleMetricTargetModelPanel';
 
 export const SingleMetricReportView: React.FC = () => {
   // Top filter form states
-  const [selectedMetric, setSelectedMetric] = useState<string>('主机cpu利用率');
-  const [selectedSubDevice, setSelectedSubDevice] = useState<string>('GE 1/1/1');
-  const [period, setPeriod] = useState<string>('近7天');
-  const [startDate, setStartDate] = useState<string>('2026-10-09');
-  const [endDate, setEndDate] = useState<string>('2026-10-16');
+  const [selectedMetric, setSelectedMetric] = useState<string>(SINGLE_METRIC_DEFAULTS.metric);
+  const [selectedSubDevice, setSelectedSubDevice] = useState<string>(SINGLE_METRIC_DEFAULTS.subDevice);
+  const [period, setPeriod] = useState<string>(SINGLE_METRIC_DEFAULTS.period);
+  const [startDate, setStartDate] = useState<string>(SINGLE_METRIC_DEFAULTS.startDate);
+  const [endDate, setEndDate] = useState<string>(SINGLE_METRIC_DEFAULTS.endDate);
+  const [levelFilter, setLevelFilter] = useState<SingleLevelFilter>('ALL');
+  const [keyword, setKeyword] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(SINGLE_ALERT_PAGE_SIZE);
 
   // Realtime simulation
   const [refreshSeed, setRefreshSeed] = useState<number>(0);
@@ -187,21 +52,39 @@ export const SingleMetricReportView: React.FC = () => {
     isBreach: boolean;
     x: number;
     y: number;
-  } | null>({
-    time: '2026-10-16 13:30:00',
-    actualVal: '82%',
-    isBreach: true,
-    x: 350,
-    y: 80,
-  });
+  } | null>({ ...SINGLE_DEFAULT_TOOLTIP });
 
-  const [selectedAlertForInspect, setSelectedAlertForInspect] = useState<SingleAlertRecord | null>(null);
+  const [selectedAlertForInspect, setSelectedAlertForInspect] = useState<SingleMetricAlertRecord | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Active dataset
   const currentDataset = useMemo(() => {
-    return SINGLE_DATASETS[selectedMetric] || SINGLE_DATASETS['主机cpu利用率'];
+    return SINGLE_DATASETS[selectedMetric] || SINGLE_DATASETS[SINGLE_METRIC_DEFAULTS.metric];
   }, [selectedMetric]);
+
+  const filteredAlerts = useMemo(
+    () => filterSingleMetricAlerts(currentDataset.alerts, levelFilter, keyword),
+    [currentDataset, levelFilter, keyword],
+  );
+  const summary = useMemo(() => summarizeSingleMetricAlerts(filteredAlerts), [filteredAlerts]);
+  const totalPages = Math.max(1, Math.ceil(filteredAlerts.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedAlerts = filteredAlerts.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const handleMetricChange = (metric: string) => {
+    setSelectedMetric(metric);
+    setLevelFilter('ALL');
+    setKeyword('');
+    setPage(1);
+  };
+  const handleLevelChange = (level: SingleLevelFilter) => {
+    setLevelFilter(level);
+    setPage(1);
+  };
+  const handleKeywordChange = (value: string) => {
+    setKeyword(value);
+    setPage(1);
+  };
 
   const handleRefreshData = () => {
     setIsRefreshing(true);
@@ -219,11 +102,15 @@ export const SingleMetricReportView: React.FC = () => {
   };
 
   const handleReset = () => {
-    setSelectedMetric('主机cpu利用率');
-    setSelectedSubDevice('GE 1/1/1');
-    setPeriod('近7天');
-    setStartDate('2026-10-09');
-    setEndDate('2026-10-16');
+    setSelectedMetric(SINGLE_METRIC_DEFAULTS.metric);
+    setSelectedSubDevice(SINGLE_METRIC_DEFAULTS.subDevice);
+    setPeriod(SINGLE_METRIC_DEFAULTS.period);
+    setStartDate(SINGLE_METRIC_DEFAULTS.startDate);
+    setEndDate(SINGLE_METRIC_DEFAULTS.endDate);
+    setLevelFilter('ALL');
+    setKeyword('');
+    setPage(1);
+    setPageSize(SINGLE_ALERT_PAGE_SIZE);
     setToastMessage('已重置单指标筛选条件');
     setTimeout(() => setToastMessage(null), 3000);
   };
@@ -246,7 +133,7 @@ export const SingleMetricReportView: React.FC = () => {
             <span>重新更新数据</span>
           </button>
           <div className="text-xs text-slate-400 font-mono">
-            控制台实时同步: <strong className="text-cyan-400 font-bold">2026-10-16 14:30:00</strong>
+            控制台实时同步: <strong className="text-cyan-400 font-bold">{SINGLE_METRIC_DEFAULTS.syncTime}</strong>
           </div>
         </div>
       </div>
@@ -257,19 +144,21 @@ export const SingleMetricReportView: React.FC = () => {
           <span className="text-slate-300 font-medium">统计指标:</span>
           <select
             value={selectedMetric}
-            onChange={(e) => setSelectedMetric(e.target.value)}
+            onChange={(e) => handleMetricChange(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500"
           >
-            <option value="主机cpu利用率">主机cpu利用率</option>
-            <option value="主机内存利用率">主机内存利用率</option>
+            {SINGLE_METRIC_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
           <select
             value={selectedSubDevice}
             onChange={(e) => setSelectedSubDevice(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500"
           >
-            <option value="GE 1/1/1">GE 1/1/1</option>
-            <option value="GE 1/1/2">GE 1/1/2</option>
+            {SINGLE_SUB_DEVICE_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </div>
 
@@ -280,9 +169,9 @@ export const SingleMetricReportView: React.FC = () => {
             onChange={(e) => setPeriod(e.target.value)}
             className="bg-slate-900 border border-slate-800 text-slate-200 rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500"
           >
-            <option value="近3天">近3天</option>
-            <option value="近7天">近7天</option>
-            <option value="近30天">近30天</option>
+            {SINGLE_PERIOD_OPTIONS.map((option) => (
+              <option key={option} value={option}>{option}</option>
+            ))}
           </select>
         </div>
 
@@ -424,46 +313,7 @@ export const SingleMetricReportView: React.FC = () => {
         </div>
       </div>
 
-      {/* ===================== SECTION 2: 检测对象 (Target Metadata) ===================== */}
-      <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-3 text-xs">
-        <div className="font-bold text-white text-xs border-b border-slate-800/80 pb-2">检测对象</div>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-y-3 gap-x-4 text-slate-300">
-          <div><span className="text-slate-400">主机序列号:</span> <span className="text-sky-400 font-mono font-bold hover:underline cursor-pointer">SN-46567</span></div>
-          <div><span className="text-slate-400">管理IP地址:</span> <span className="font-mono text-slate-200">220.10.51.15</span></div>
-          <div><span className="text-slate-400">业务IP地址:</span> <span className="font-mono text-slate-200">220.10.51.55</span></div>
-          <div><span className="text-slate-400">设备类型:</span> <span className="font-mono text-slate-200">server</span></div>
-          <div><span className="text-slate-400">设备名称:</span> <span className="font-mono text-slate-200">PC-001</span></div>
-          <div><span className="text-slate-400">系统信息:</span> <span className="font-mono text-slate-200">Linux 78.6.0.0</span></div>
-          <div><span className="text-slate-400">子设备名称:</span> <span className="font-mono text-slate-200">{selectedSubDevice}</span></div>
-        </div>
-      </div>
-
-      {/* ===================== SECTION 3: AI模型 (AI Model Specs) ===================== */}
-      <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-3 text-xs">
-        <div className="font-bold text-white text-xs border-b border-slate-800/80 pb-2">AI模型</div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-y-3 gap-x-4 text-slate-300 font-mono">
-          <div><span className="text-slate-400">模型ID:</span> <span className="text-slate-200">sn-190001</span></div>
-          <div><span className="text-slate-400">模型工程名称:</span> <span className="text-slate-200 font-sans">语言处理</span></div>
-          <div><span className="text-slate-400">算法名称:</span> <span className="text-slate-200 font-sans">线性回归</span></div>
-          <div><span className="text-slate-400">评价方法:</span> <span className="text-slate-200">AUC</span></div>
-
-          <div><span className="text-slate-400">问题类型:</span> <span className="text-slate-200 font-sans">异常检测</span></div>
-          <div><span className="text-slate-400">数据类型:</span> <span className="text-slate-200 font-sans">时间序列</span></div>
-          <div><span className="text-slate-400">数据特征:</span> <span className="text-slate-200 font-sans">周期型</span></div>
-          <div><span className="text-slate-400">样本数量:</span> <span className="text-slate-200">35100</span></div>
-
-          <div><span className="text-slate-400">首次训练时间:</span> <span className="text-slate-200">2026-03-15 13:15:30</span></div>
-          <div><span className="text-slate-400">训练时长:</span> <span className="text-slate-200">3day23hours</span></div>
-          <div><span className="text-slate-400">训练结果:</span> <span className="text-rose-400 font-bold font-sans">失败</span></div>
-          <div><span className="text-slate-400">Score:</span> <span className="text-cyan-400">0.63</span></div>
-
-          <div><span className="text-slate-400">上次训练时间:</span> <span className="text-slate-200">2026-10-05 13:15:30</span></div>
-          <div><span className="text-slate-400">训练时长:</span> <span className="text-slate-200">23hours</span></div>
-          <div><span className="text-slate-400">训练结果:</span> <span className="text-emerald-400 font-bold font-sans">成功</span></div>
-          <div><span className="text-slate-400">Score:</span> <span className="text-cyan-400">0.77</span></div>
-        </div>
-      </div>
+      <SingleMetricTargetModelPanel subDevice={selectedSubDevice} />
 
       {/* ===================== SECTION 4: AI异常检测看板 (Single Metric Timeseries Chart & Tooltip) ===================== */}
       <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-4 text-xs">
@@ -480,14 +330,12 @@ export const SingleMetricReportView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-4 text-[11px] text-slate-300">
-            <span className="flex items-center gap-1.5">
-              <span className="w-3 h-1 bg-cyan-400 inline-block" />
-              实际值
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
-              告警点
-            </span>
+            {SINGLE_CHART_LEGEND.map((item) => (
+              <span key={item.label} className="flex items-center gap-1.5">
+                <span className={item.swatchClass} />
+                {item.label}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -495,7 +343,7 @@ export const SingleMetricReportView: React.FC = () => {
         <div className="relative h-64 w-full bg-slate-900/50 rounded-2xl border border-slate-800 p-4">
           <svg className="w-full h-full" viewBox="0 0 900 200" preserveAspectRatio="none">
             {/* Y Grid lines */}
-            {[0, 20, 40, 60, 80, 100].map((val) => {
+            {SINGLE_CHART_TICKS.map((val) => {
               const y = 180 - (val / 100) * 160;
               return (
                 <g key={val}>
@@ -537,11 +385,11 @@ export const SingleMetricReportView: React.FC = () => {
 
         {/* Range Slider Preview Below Chart */}
         <div className="bg-slate-900/60 p-2 rounded-xl border border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500 font-mono">
-          <span>2026-10-16 12:55:00</span>
+          <span>{SINGLE_METRIC_DEFAULTS.chartStartTime}</span>
           <div className="h-2 w-full mx-4 bg-slate-800 rounded-full relative overflow-hidden">
             <div className="absolute inset-y-0 left-1/4 right-1/4 bg-cyan-500/30 border border-cyan-400/50 rounded-full" />
           </div>
-          <span>2026-10-16 14:30:00</span>
+          <span>{SINGLE_METRIC_DEFAULTS.chartEndTime}</span>
         </div>
       </div>
 
@@ -550,9 +398,18 @@ export const SingleMetricReportView: React.FC = () => {
         <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
           <div className="font-bold text-white text-xs">告警列表</div>
           <div className="text-xs text-slate-400 font-mono">
-            单指标告警记录: <strong className="text-cyan-400">{currentDataset.alerts.length}</strong> 条
+            单指标告警记录: <strong className="text-cyan-400">{filteredAlerts.length}</strong> / {currentDataset.alerts.length} 条
           </div>
         </div>
+
+        <SingleMetricAlertFilterRow
+          alerts={currentDataset.alerts}
+          level={levelFilter}
+          keyword={keyword}
+          onLevelChange={handleLevelChange}
+          onKeywordChange={handleKeywordChange}
+        />
+        <SingleMetricSummaryBar summary={summary} datasetTotal={currentDataset.alerts.length} />
 
         {/* Table Container */}
         <div className="overflow-x-auto rounded-xl border border-slate-800/80">
@@ -569,7 +426,7 @@ export const SingleMetricReportView: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-mono">
-              {currentDataset.alerts.map((row) => (
+              {pagedAlerts.map((row) => (
                 <tr key={row.id} className="hover:bg-slate-900/60 transition-colors">
                   <td className="py-3 px-3 text-slate-400 font-bold whitespace-nowrap">{row.id}</td>
                   <td className="py-3 px-3 text-slate-200 whitespace-nowrap">{row.checkTime}</td>
@@ -599,31 +456,71 @@ export const SingleMetricReportView: React.FC = () => {
                   </td>
                 </tr>
               ))}
+              {pagedAlerts.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-8 px-3 text-center text-slate-400 font-sans">
+                    无符合筛选条件的告警记录
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
 
-        {/* Bottom Pagination Bar */}
+        {/* Bottom Pagination Bar：页码与总页数由筛选后列表推导 */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 border-t border-slate-800/80 pt-3">
-          <div>共{currentDataset.alerts.length}条记录 第1/{Math.max(1, Math.ceil(currentDataset.alerts.length / ALERT_PAGE_SIZE))}页</div>
+          <div>共{filteredAlerts.length}条记录 第{safePage}/{totalPages}页</div>
           <div className="flex items-center gap-1 font-mono">
-            <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&lt;</button>
-            <button className="px-2.5 py-1 bg-sky-500 text-white font-bold rounded">1</button>
-            <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">2</button>
-            <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">3</button>
-            <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">4</button>
-            <button className="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">5</button>
-            <button className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white">&gt;</button>
-            <select className="bg-slate-900 border border-slate-800 text-slate-300 rounded px-2 py-1 ml-2">
-              <option>10条/页</option>
-              <option>20条/页</option>
-              <option>50条/页</option>
+            <button
+              disabled={safePage <= 1}
+              onClick={() => setPage(safePage - 1)}
+              className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white disabled:opacity-40"
+            >
+              &lt;
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNo) => (
+              <button
+                key={pageNo}
+                onClick={() => setPage(pageNo)}
+                className={
+                  pageNo === safePage
+                    ? 'px-2.5 py-1 bg-sky-500 text-white font-bold rounded'
+                    : 'px-2.5 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white'
+                }
+              >
+                {pageNo}
+              </button>
+            ))}
+            <button
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(safePage + 1)}
+              className="px-2 py-1 bg-slate-900 border border-slate-800 rounded hover:text-white disabled:opacity-40"
+            >
+              &gt;
+            </button>
+            <select
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className="bg-slate-900 border border-slate-800 text-slate-300 rounded px-2 py-1 ml-2"
+            >
+              {SINGLE_PAGE_SIZE_OPTIONS.map((option) => (
+                <option key={option} value={option}>{option}条/页</option>
+              ))}
             </select>
             <span className="ml-2">跳至</span>
             <input
-              type="text"
-              defaultValue="1"
-              className="w-10 bg-slate-900 border border-slate-800 text-center text-white rounded py-0.5"
+              type="number"
+              min={1}
+              max={totalPages}
+              value={safePage}
+              onChange={(e) => {
+                const target = Number(e.target.value);
+                if (target >= 1 && target <= totalPages) setPage(target);
+              }}
+              className="w-12 bg-slate-900 border border-slate-800 text-center text-white rounded py-0.5"
             />
             <span>页</span>
           </div>

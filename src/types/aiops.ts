@@ -910,3 +910,46 @@ export interface ScenarioSummary {
   latestAlertTime: string | null;
   earliestAlertTime: string | null;
 }
+
+/** 单指标异常检测报告：告警级别 */
+export type SingleMetricAlertLevel = '重大告警' | '高级告警' | '中级告警' | '一般告警';
+
+/** 单指标异常检测报告：一条告警记录 */
+export interface SingleMetricAlertRecord {
+  id: number;
+  checkTime: string;
+  alertTime: string;
+  level: SingleMetricAlertLevel;
+  title: string;
+  body: string;
+  actualVal: string;
+}
+
+/** 单指标异常检测报告：一个指标数据集 */
+export interface SingleMetricDataset {
+  metricName: string;
+  subDevice: string;
+  lastCheckTime: string;
+  currentVal: string;
+  algorithmName: string;
+  alerts: SingleMetricAlertRecord[];
+}
+
+/** 单指标异常检测报告：检测对象 / AI 模型信息字段 */
+export interface SingleMetricInfoField {
+  label: string;
+  value: string;
+  mono?: boolean;
+  valueClass?: string;
+}
+
+/** 单指标异常检测报告汇总：全部由传入（筛选后）告警列表推导 */
+export interface SingleMetricSummary {
+  total: number;
+  byLevel: Record<SingleMetricAlertLevel, number>;
+  /** 出现最多的告警级别（无记录时为 null） */
+  topLevel: SingleMetricAlertLevel | null;
+  topLevelCount: number;
+  latestAlertTime: string | null;
+  earliestAlertTime: string | null;
+}
