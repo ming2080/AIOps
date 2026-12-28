@@ -30,9 +30,16 @@ import {
 } from '../data/overallMetricSeries';
 import {
   OVERALL_PRED_ALERTS,
+  OVERALL_PRED_PAGE_CONFIG,
   TOTAL_OVERALL_PRED_ALERTS,
-  countOverallPredAlertsByLevel,
+  filterOverallPredAlerts,
+  summarizeOverallPredAlerts,
+  type OverallPredLevelFilter,
 } from '../data/overallMetricPredReport';
+import { OverallPredAlertFilterRow } from './OverallPredAlertFilterRow';
+import { OverallPredSummaryBar } from './OverallPredSummaryBar';
+
+const PAGE = OVERALL_PRED_PAGE_CONFIG;
 
 interface OverallMetricPredReportViewProps {
   onNavigate?: (subView: string) => void;
@@ -42,13 +49,21 @@ interface OverallMetricPredReportViewProps {
 
 export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewProps> = ({ onNavigate }) => {
   // Selected metrics to show
-  const [selectedMetrics, setSelectedMetrics] = useState<string[]>([
-    '主机CPU利用率',
-    '主机内存利用率',
-  ]);
+  const [selectedMetrics, setSelectedMetrics] = useState<string[]>(
+    PAGE.defaultSelectedMetrics
+  );
 
-  const [startTime, setStartTime] = useState('2026-10-16 00:00:00');
-  const [endTime, setEndTime] = useState('2026-10-16 16:30:00');
+  const [startTime, setStartTime] = useState(PAGE.defaultStartTime);
+  const [endTime, setEndTime] = useState(PAGE.defaultEndTime);
+  const [alertLevel, setAlertLevel] = useState<OverallPredLevelFilter>('ALL');
+  const [alertKeyword, setAlertKeyword] = useState('');
+
+  const filteredAlerts = filterOverallPredAlerts(
+    OVERALL_PRED_ALERTS,
+    alertLevel,
+    alertKeyword
+  );
+  const alertSummary = summarizeOverallPredAlerts(filteredAlerts);
 
   // Toast
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -60,7 +75,7 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
   const toggleMetric = (m: string) => {
     if (selectedMetrics.includes(m)) {
       if (selectedMetrics.length === 1) {
-        showToast('请至少保留一个预测指标展示');
+        showToast(PAGE.minMetricToast);
         return;
       }
       setSelectedMetrics(selectedMetrics.filter((x) => x !== m));
@@ -84,47 +99,30 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
         <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
           <h2 className="text-base font-bold text-white flex items-center gap-2">
             <span className="text-sky-400 text-sm">▶</span>
-            <span>多指标异常检测报告</span>
+            <span>{PAGE.title}</span>
           </h2>
         </div>
 
         {/* Section 1: 设备整体预测指标 (Matches Screenshot 1) */}
         <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3 font-mono text-xs">
-          <div className="font-bold text-white font-sans text-sm border-b border-slate-800 pb-2">设备整体预测指标</div>
+          <div className="font-bold text-white font-sans text-sm border-b border-slate-800 pb-2">{PAGE.metricSectionTitle}</div>
           <div className="bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 flex items-center gap-2">
-            <span className="text-slate-400 font-sans">指标名称：</span>
-            <span className="text-sky-300 font-bold font-sans">主机CPU利用率，主机内存利用率</span>
+            <span className="text-slate-400 font-sans">{PAGE.metricNamesLabel}</span>
+            <span className="text-sky-300 font-bold font-sans">{PAGE.metricNames.join('，')}</span>
+            <span className="text-slate-500 font-sans">共 {PAGE.metricNames.length} 项</span>
           </div>
         </div>
 
         {/* Section 2: 检测对象 (Matches Screenshot 1) */}
         <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3 font-mono text-xs">
-          <div className="font-bold text-white font-sans text-sm border-b border-slate-800 pb-2">检测对象</div>
+          <div className="font-bold text-white font-sans text-sm border-b border-slate-800 pb-2">{PAGE.targetSectionTitle}</div>
           <div className="grid grid-cols-2 md:grid-cols-6 gap-4 bg-slate-900/80 p-4 rounded-xl border border-slate-800">
-            <div>
-              <span className="text-slate-400 font-sans">主机序列号：</span>
-              <span className="text-sky-400 font-bold ml-1 hover:underline cursor-pointer">SN-46567</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">管理IP地址：</span>
-              <span className="text-cyan-400 font-bold ml-1 hover:underline cursor-pointer">220.10.51.15</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">业务IP地址：</span>
-              <span className="text-cyan-400 font-bold ml-1 hover:underline cursor-pointer">220.10.51.15</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">设备类型：</span>
-              <span className="text-slate-200 ml-1">server</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">设备名称：</span>
-              <span className="text-sky-300 font-bold ml-1">PC-001</span>
-            </div>
-            <div>
-              <span className="text-slate-400 font-sans">系统信息：</span>
-              <span className="text-slate-200 ml-1">Linux 78.6.0.0</span>
-            </div>
+            {PAGE.targetFields.map((field) => (
+              <div key={field.label}>
+                <span className="text-slate-400 font-sans">{field.label}</span>
+                <span className={`ml-1 ${field.valueClass ?? 'text-slate-200'}`}>{field.value}</span>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -133,16 +131,22 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <h3 className="text-sm font-bold text-white font-sans flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-400" />
-              <span>预警列表</span>
-              <span className="text-[11px] text-slate-400 font-mono font-normal">
-                共 {TOTAL_OVERALL_PRED_ALERTS} 条 · 重大 {countOverallPredAlertsByLevel('重大告警')} 条 · 高级{' '}
-                {countOverallPredAlertsByLevel('高级告警')} 条 · 中级{' '}
-                {countOverallPredAlertsByLevel('中级告警')} 条 · 低级{' '}
-                {countOverallPredAlertsByLevel('低级告警')} 条
-              </span>
+              <span>{PAGE.alertSectionTitle}</span>
             </h3>
-            <span className="text-[11px] text-slate-400 font-mono">排序规则: 按预警时间降序排列</span>
+            <span className="text-[11px] text-slate-400 font-mono">{PAGE.alertSortLabel}</span>
           </div>
+
+          <OverallPredAlertFilterRow
+            alerts={OVERALL_PRED_ALERTS}
+            level={alertLevel}
+            keyword={alertKeyword}
+            onLevelChange={setAlertLevel}
+            onKeywordChange={setAlertKeyword}
+          />
+          <OverallPredSummaryBar
+            summary={alertSummary}
+            totalAlerts={TOTAL_OVERALL_PRED_ALERTS}
+          />
 
           <div className="overflow-x-auto border border-slate-800 rounded-xl bg-slate-900/80">
             <table className="w-full text-left border-collapse font-mono">
@@ -160,7 +164,7 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 text-slate-300">
-                {OVERALL_PRED_ALERTS.map((row) => (
+                {filteredAlerts.map((row) => (
                   <tr key={row.seq} className="hover:bg-slate-800/50 transition-colors">
                     <td className="py-3.5 px-3 text-slate-400 text-center">{row.seq}</td>
                     <td className="py-3.5 px-3 text-slate-300">{row.checkTime}</td>
@@ -190,6 +194,13 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
                     <td className="py-3.5 px-3 text-center text-slate-400">{row.lowerVal}</td>
                   </tr>
                 ))}
+                {filteredAlerts.length === 0 && (
+                  <tr>
+                    <td colSpan={9} className="py-8 px-3 text-center text-slate-500 font-sans">
+                      没有符合筛选条件的预警记录
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -198,9 +209,9 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
         {/* Section 4: AI整体指标预测看板 (Matches Screenshot 2) */}
         <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-5 font-mono text-xs">
           <div className="flex flex-wrap items-center justify-between border-b border-slate-800 pb-2">
-            <div className="font-bold text-white font-sans text-sm">AI整体指标预测看板</div>
+            <div className="font-bold text-white font-sans text-sm">{PAGE.boardTitle}</div>
             <div className="text-sky-400">
-              最新预测点时间：<strong className="text-white font-mono">2026-10-16 09:30:23</strong>
+              {PAGE.latestPredTimeLabel}<strong className="text-white font-mono">{PAGE.latestPredTime}</strong>
               <span className="text-slate-500 font-mono ml-2">
                 · {METRIC_SERIES_POINTS} 个采样点（{METRIC_SERIES_START_TIME}–{METRIC_SERIES_END_TIME}）
               </span>
@@ -211,12 +222,7 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
           <div className="space-y-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800">
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-slate-400 font-sans font-medium">显示预测指标：</span>
-              {[
-                '主机CPU利用率',
-                '主机内存利用率',
-                '主机CPU iowait时间占比',
-                '主机CPU iowait状态占比',
-              ].map((m) => {
+              {PAGE.metricOptions.map((m) => {
                 const isSelected = selectedMetrics.includes(m);
                 return (
                   <button
@@ -232,6 +238,9 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
                   </button>
                 );
               })}
+              <span className="text-slate-500 font-sans">
+                已选 {selectedMetrics.length} / 共 {PAGE.metricOptions.length} 项
+              </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-800/80">
@@ -253,16 +262,16 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
               />
 
               <button
-                onClick={() => showToast('已成功刷新AI整体指标预测曲线看板')}
+                onClick={() => showToast(PAGE.refreshToast)}
                 className="px-5 py-1 bg-sky-500 hover:bg-sky-400 text-white font-bold rounded-lg transition-colors text-xs ml-2"
               >
                 查询
               </button>
               <button
                 onClick={() => {
-                  setStartTime('2026-10-16 00:00:00');
-                  setEndTime('2026-10-16 16:30:00');
-                  showToast('已重置整体指标查询范围');
+                  setStartTime(PAGE.defaultStartTime);
+                  setEndTime(PAGE.defaultEndTime);
+                  showToast(PAGE.resetToast);
                 }}
                 className="px-5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg transition-colors text-xs"
               >
@@ -391,7 +400,7 @@ export const OverallMetricPredReportView: React.FC<OverallMetricPredReportViewPr
           </div>
 
           <div className="text-[11px] text-slate-500 font-mono pt-1 text-left">
-            默认1小时过去，5小时未来
+            {PAGE.boardFootnote}
           </div>
         </div>
       </div>

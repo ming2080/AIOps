@@ -1,18 +1,58 @@
-// 多指标异常检测报告预警列表（2026-10-16）：由 OverallMetricPredReportView 引用
-// 预警总数与各级条数均由本列表推导，表头汇总随列表变化自动更新，避免手写总数与列表脱节
-export interface OverallPredAlert {
-  seq: number;
-  checkTime: string;
-  predTime: string;
-  level: string;
-  title: string;
-  body: string;
-  predictVal: string;
-  upperVal: string;
-  lowerVal: string;
-}
+import type {
+  OverallPredAlert,
+  OverallPredAlertLevel,
+  OverallPredPageConfig,
+  OverallPredSummary,
+} from '../types/aiops';
 
-// 预警列表数据 (严格按时间降序排列，近期 2026-10-16)
+// 指标整体预测报告（2026-10-16）：页面配置、检测对象、预警列表与筛选/汇总推导统一在此维护
+// 预警总数与各级条数均由列表推导，筛选后汇总随筛选结果自动更新，避免手写数字与列表脱节
+
+/** 页面默认值与文案配置 */
+export const OVERALL_PRED_PAGE_CONFIG: OverallPredPageConfig = {
+  title: '多指标异常检测报告',
+  metricSectionTitle: '设备整体预测指标',
+  metricNamesLabel: '指标名称：',
+  metricNames: ['主机CPU利用率', '主机内存利用率'],
+  targetSectionTitle: '检测对象',
+  targetFields: [
+    { label: '主机序列号：', value: 'SN-46567', valueClass: 'text-sky-400 font-bold hover:underline cursor-pointer' },
+    { label: '管理IP地址：', value: '220.10.51.15', valueClass: 'text-cyan-400 font-bold hover:underline cursor-pointer' },
+    { label: '业务IP地址：', value: '220.10.51.15', valueClass: 'text-cyan-400 font-bold hover:underline cursor-pointer' },
+    { label: '设备类型：', value: 'server', valueClass: 'text-slate-200' },
+    { label: '设备名称：', value: 'PC-001', valueClass: 'text-sky-300 font-bold' },
+    { label: '系统信息：', value: 'Linux 78.6.0.0', valueClass: 'text-slate-200' },
+  ],
+  alertSectionTitle: '预警列表',
+  alertSortLabel: '排序规则: 按预警时间降序排列',
+  boardTitle: 'AI整体指标预测看板',
+  latestPredTimeLabel: '最新预测点时间：',
+  latestPredTime: '2026-10-16 09:30:23',
+  metricOptions: [
+    '主机CPU利用率',
+    '主机内存利用率',
+    '主机CPU iowait时间占比',
+    '主机CPU iowait状态占比',
+  ],
+  defaultSelectedMetrics: ['主机CPU利用率', '主机内存利用率'],
+  defaultStartTime: '2026-10-16 00:00:00',
+  defaultEndTime: '2026-10-16 16:30:00',
+  minMetricToast: '请至少保留一个预测指标展示',
+  refreshToast: '已成功刷新AI整体指标预测曲线看板',
+  resetToast: '已重置整体指标查询范围',
+  boardFootnote: '默认1小时过去，5小时未来',
+};
+
+/** 预警级别筛选选项（顺序与汇总展示一致） */
+export const OVERALL_PRED_LEVEL_OPTIONS: OverallPredAlertLevel[] = [
+  '重大告警',
+  '高级告警',
+  '中级告警',
+  '低级告警',
+];
+
+export type OverallPredLevelFilter = 'ALL' | OverallPredAlertLevel;
+
 export const OVERALL_PRED_ALERTS: OverallPredAlert[] = [
   {
     seq: 1,
@@ -71,9 +111,66 @@ export const OVERALL_PRED_ALERTS: OverallPredAlert[] = [
   },
 ];
 
-// 预警总数与各级条数由列表推导
+// 预警总数由列表推导
 export const TOTAL_OVERALL_PRED_ALERTS = OVERALL_PRED_ALERTS.length;
 
-export function countOverallPredAlertsByLevel(level: string): number {
-  return OVERALL_PRED_ALERTS.filter((alert) => alert.level === level).length;
+export function countOverallPredAlertsByLevel(
+  level: OverallPredAlertLevel,
+  alerts: OverallPredAlert[] = OVERALL_PRED_ALERTS
+): number {
+  return alerts.filter((alert) => alert.level === level).length;
+}
+
+/** 预警两条件真实过滤：级别 + 标题/正文关键字 */
+export function filterOverallPredAlerts(
+  alerts: OverallPredAlert[],
+  level: OverallPredLevelFilter,
+  keyword: string
+): OverallPredAlert[] {
+  const kw = keyword.trim();
+  return alerts.filter(
+    (alert) =>
+      (level === 'ALL' || alert.level === level) &&
+      (!kw || alert.title.includes(kw) || alert.body.includes(kw))
+  );
+}
+
+function parsePercent(value: string): number {
+  return Number.parseFloat(value.replace('%', '')) || 0;
+}
+
+/** 汇总全部由传入（筛选后）预警列表推导 */
+export function summarizeOverallPredAlerts(
+  alerts: OverallPredAlert[]
+): OverallPredSummary {
+  const byLevel = Object.fromEntries(
+    OVERALL_PRED_LEVEL_OPTIONS.map((level) => [
+      level,
+      countOverallPredAlertsByLevel(level, alerts),
+    ])
+  ) as Record<OverallPredAlertLevel, number>;
+  const topLevel =
+    OVERALL_PRED_LEVEL_OPTIONS.reduce<OverallPredAlertLevel | null>(
+      (best, level) =>
+        byLevel[level] > 0 && (best === null || byLevel[level] > byLevel[best])
+          ? level
+          : best,
+      null
+    );
+  const predTimes = alerts.map((alert) => alert.predTime).sort();
+  return {
+    total: alerts.length,
+    byLevel,
+    topLevel,
+    topLevelCount: topLevel ? byLevel[topLevel] : 0,
+    latestPredTime: predTimes.length ? predTimes[predTimes.length - 1] : null,
+    earliestPredTime: predTimes.length ? predTimes[0] : null,
+    avgPredictVal: alerts.length
+      ? alerts.reduce((sum, alert) => sum + parsePercent(alert.predictVal), 0) /
+        alerts.length
+      : null,
+    overUpperCount: alerts.filter(
+      (alert) => parsePercent(alert.predictVal) > parsePercent(alert.upperVal)
+    ).length,
+  };
 }

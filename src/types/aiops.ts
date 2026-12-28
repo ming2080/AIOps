@@ -1025,3 +1025,63 @@ export interface SingleMetricSummary {
   latestAlertTime: string | null;
   earliestAlertTime: string | null;
 }
+
+/** 指标整体预测报告：预警级别 */
+export type OverallPredAlertLevel = '重大告警' | '高级告警' | '中级告警' | '低级告警';
+
+/** 指标整体预测报告：一条预警记录 */
+export interface OverallPredAlert {
+  seq: number;
+  checkTime: string;
+  predTime: string;
+  level: OverallPredAlertLevel;
+  title: string;
+  body: string;
+  predictVal: string;
+  upperVal: string;
+  lowerVal: string;
+}
+
+/** 指标整体预测报告：检测对象信息字段 */
+export interface OverallPredInfoField {
+  label: string;
+  value: string;
+  valueClass?: string;
+}
+
+/** 指标整体预测报告：页面默认值与文案配置 */
+export interface OverallPredPageConfig {
+  title: string;
+  metricSectionTitle: string;
+  metricNamesLabel: string;
+  metricNames: string[];
+  targetSectionTitle: string;
+  targetFields: OverallPredInfoField[];
+  alertSectionTitle: string;
+  alertSortLabel: string;
+  boardTitle: string;
+  latestPredTimeLabel: string;
+  latestPredTime: string;
+  metricOptions: string[];
+  defaultSelectedMetrics: string[];
+  defaultStartTime: string;
+  defaultEndTime: string;
+  minMetricToast: string;
+  refreshToast: string;
+  resetToast: string;
+  boardFootnote: string;
+}
+
+/** 指标整体预测报告汇总：全部由传入（筛选后）预警列表推导 */
+export interface OverallPredSummary {
+  total: number;
+  byLevel: Record<OverallPredAlertLevel, number>;
+  topLevel: OverallPredAlertLevel | null;
+  topLevelCount: number;
+  latestPredTime: string | null;
+  earliestPredTime: string | null;
+  /** 预测值均值（百分点，无记录时为 null） */
+  avgPredictVal: number | null;
+  /** 预测值超过上限的条数 */
+  overUpperCount: number;
+}
