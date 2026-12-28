@@ -235,6 +235,78 @@ export interface FaultNmsAlert {
   body: string;
 }
 
+/** AI故障预测报告：故障趋势气泡点（气泡大小代表离群概率或风险等级） */
+export interface FaultBubblePoint {
+  time: string;
+  value: number;
+  size: number;
+  label: string;
+}
+
+/** AI故障预测报告：性能指标时序点 */
+export interface FaultPerfPoint {
+  time: string;
+  cpu: number;
+  mem: number;
+  netRate: number;
+  ioQueue: number;
+  trigger: number | null;
+  isFaultPoint?: boolean;
+}
+
+/** AI故障预测报告：日志条目 */
+export interface FaultLogEntry {
+  seq: number;
+  time: string;
+  category: string;
+  service: string;
+  program: string;
+  level: string;
+  tag: string;
+  body: string;
+}
+
+/** AI故障预测报告：事件条目 */
+export interface FaultEventEntry {
+  seq: number;
+  time: string;
+  source: string;
+  type: string;
+  title: string;
+  content: string;
+}
+
+/** AI故障预测报告：页头信息字段 */
+export interface FaultReportHeaderField {
+  label: string;
+  value: string;
+  tone: 'sky' | 'cyan' | 'plain';
+}
+
+/** AI故障预测报告：历史预测汇总 */
+export interface FaultHistoryPrediction {
+  predictedFaults: number;
+  predictedAlerts: number;
+  avgLeadHours: number;
+  maxLeadHours: number;
+  minLeadHours: number;
+}
+
+/** AI故障预测报告：最新预测汇总（概率达到阈值时标红） */
+export interface FaultLatestPrediction {
+  upcomingFaults: number;
+  upcomingAlerts: number;
+  nearestTime: string;
+  nearestProbability: number;
+  highProbThreshold: number;
+}
+
+/** AI故障预测报告：主面板页签 */
+export type FaultReportMainTab = '告警' | '性能指标' | '日志' | '事件';
+
+/** AI故障预测报告：告警子页签 */
+export type FaultAlarmSubTab = 'AI故障预测' | 'AI异常检测' | '网管中心';
+
 /** 模型看板：模型数据类型（左侧总览「数据类型」四项计数由该字段推导） */
 export type ModelDataType = '时间序列' | '表格数据' | '日志' | '告警';
 

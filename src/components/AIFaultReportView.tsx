@@ -1,37 +1,15 @@
-import React, { useState } from 'react';
-import {
-  Activity,
-  AlertTriangle,
-  Clock,
-  Sparkles,
-  CheckCircle2,
-  FileText,
-  Filter,
-  Eye,
-  RefreshCw,
-  Search,
-  Zap,
-  Server,
-  Terminal,
-  Calendar,
-  ChevronRight,
-  ChevronLeft,
-  Info,
-  ShieldAlert,
-  ArrowRight,
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Activity, CheckCircle2, RefreshCw } from 'lucide-react';
 import {
   AreaChart,
   Area,
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   ComposedChart,
-  Legend,
+  Line,
   Scatter,
 } from 'recharts';
 
@@ -40,174 +18,44 @@ import {
   AI_PREDICT_ALERTS,
   AI_ANOMALY_ALERTS,
   NMS_ALERTS,
+  BUBBLE_TIMELINE_PREDICT,
+  BUBBLE_TIMELINE_ANOMALY,
+  PERFORMANCE_METRICS_DATA,
+  LOG_DATA,
+  EVENT_DATA,
+  FAULT_REPORT_DATE,
+  FAULT_REPORT_VM_IP,
+  FAULT_REPORT_MAIN_TABS,
+  FAULT_REPORT_HEADER_FIELDS,
+  FAULT_HISTORY_PREDICTION,
+  FAULT_LATEST_PREDICTION,
   sumDailyPredictFaults,
   sumDailyAlerts,
   countDistinctAnomalyMetrics,
+  summarizeFaultPerf,
+  buildFaultFilterOptions,
+  filterFaultLogs,
+  filterFaultEvents,
 } from '../data/aiFaultReport';
+import type { FaultReportMainTab, FaultAlarmSubTab } from '../types/aiops';
+import { FaultTrendTimeline } from './FaultTrendTimeline';
+import { FaultReportSummaryCards } from './FaultReportSummaryCards';
+import { FaultLogEventFilterRow } from './FaultLogEventFilterRow';
 
 interface AIFaultReportViewProps {
   onOpenRootCause?: (alarmId: string) => void;
 }
 
-// 故障趋势时间轴 (近期时间 2026-10-16 12:55:00 - 14:30:00)
-const BUBBLE_TIMELINE_PREDICT = [
-  { time: '12:55', value: 1, size: 18, label: 'CPU异常预测' },
-  { time: '13:00', value: 1, size: 24, label: '内存泄露预警' },
-  { time: '13:05', value: 1, size: 30, label: '网络接口包丢失' },
-  { time: '13:10', value: 1, size: 36, label: 'SAN存储死锁风险' },
-  { time: '13:15', value: 1, size: 28, label: '软中断饱和' },
-  { time: '13:30', value: 1, size: 20, label: 'BBU电池降级' },
-  { time: '13:35', value: 1, size: 26, label: 'GC停顿预警' },
-  { time: '13:40', value: 1, size: 16, label: 'TCP重传突增' },
-  { time: '13:45', value: 1, size: 22, label: '磁盘队列超标' },
-  { time: '13:50', value: 1, size: 28, label: '连接池逼近上限' },
-  { time: '13:55', value: 1, size: 34, label: '微服务响应延迟' },
-  { time: '14:00', value: 1, size: 38, label: 'CPU负载突破95%' },
-  { time: '14:05', value: 1, size: 40, label: '网络拥塞风险' },
-  { time: '14:20', value: 1, size: 24, label: '日志分区容量不足' },
-  { time: '14:25', value: 1, size: 18, label: '线程阻塞隐患' },
-  { time: '14:30', value: 1, size: 22, label: '网络中断故障预测' },
-];
-
-const BUBBLE_TIMELINE_ANOMALY = [
-  { time: '12:55', value: 1, size: 22, label: 'NMS网管告警' },
-  { time: '13:00', value: 1, size: 16, label: 'AI指标离群' },
-  { time: '13:05', value: 1, size: 28, label: 'CPU软中断溢出' },
-  { time: '13:10', value: 1, size: 32, label: '丢包率达到6.4%' },
-  { time: '13:15', value: 1, size: 36, label: '端口Down预警' },
-  { time: '13:30', value: 1, size: 24, label: '内存利用率88%' },
-  { time: '13:35', value: 1, size: 18, label: 'I/O读写延迟48ms' },
-  { time: '13:40', value: 1, size: 22, label: '网卡Rx错包率升高' },
-  { time: '13:45', value: 1, size: 26, label: '系统句柄占用92%' },
-  { time: '13:50', value: 1, size: 16, label: 'SWAP交换区频繁读写' },
-  { time: '13:55', value: 1, size: 30, label: '数据库响应耗时突增' },
-  { time: '14:00', value: 1, size: 32, label: '网关抖动加剧' },
-  { time: '14:05', value: 1, size: 38, label: '流量旁路失败' },
-  { time: '14:20', value: 1, size: 22, label: '磁盘剩余空间5%' },
-  { time: '14:25', value: 1, size: 20, label: '链路光衰异常' },
-  { time: '14:30', value: 1, size: 18, label: '接口心跳丢包' },
-];
-
-// 性能指标时序数据 (2026-10-16 近期 12:55 ~ 14:30)
-const PERFORMANCE_METRICS_DATA = [
-  { time: '12:55', cpu: 28, mem: 30, netRate: 15, ioQueue: 2, trigger: null },
-  { time: '13:00', cpu: 32, mem: 34, netRate: 38, ioQueue: 5, trigger: null },
-  { time: '13:05', cpu: 30, mem: 36, netRate: 62, ioQueue: 4, trigger: null },
-  { time: '13:10', cpu: 28, mem: 38, netRate: 12, ioQueue: 3, trigger: null },
-  { time: '13:15', cpu: 26, mem: 37, netRate: 48, ioQueue: 2, trigger: null },
-  { time: '13:20', cpu: 25, mem: 28, netRate: 8, ioQueue: 1, trigger: null },
-  { time: '13:25', cpu: 35, mem: 32, netRate: 12, ioQueue: 8, trigger: 52 },
-  { time: '13:30', cpu: 40, mem: 82, netRate: 58, ioQueue: 0, trigger: 82, isFaultPoint: true },
-  { time: '13:35', cpu: 42, mem: 68, netRate: 30, ioQueue: 2, trigger: 68, isFaultPoint: true },
-  { time: '13:40', cpu: 32, mem: 42, netRate: 12, ioQueue: 1, trigger: null },
-  { time: '13:45', cpu: 24, mem: 26, netRate: 8, ioQueue: 0, trigger: null },
-  { time: '13:50', cpu: 20, mem: 18, netRate: 5, ioQueue: 0, trigger: null },
-  { time: '13:55', cpu: 18, mem: 14, netRate: 12, ioQueue: 0, trigger: null },
-  { time: '14:00', cpu: 22, mem: 12, netRate: 88, ioQueue: 3, trigger: null },
-  { time: '14:05', cpu: 30, mem: 24, netRate: 64, ioQueue: 2, trigger: null },
-  { time: '14:10', cpu: 22, mem: 32, netRate: 18, ioQueue: 1, trigger: null },
-  { time: '14:15', cpu: 15, mem: 38, netRate: 65, ioQueue: 4, trigger: 65 },
-  { time: '14:20', cpu: 12, mem: 36, netRate: 82, ioQueue: 8, trigger: null },
-  { time: '14:25', cpu: 10, mem: 34, netRate: 90, ioQueue: 12, trigger: null },
-  { time: '14:30', cpu: 8, mem: 32, netRate: 95, ioQueue: 15, trigger: 95, isFaultPoint: true },
-];
-
-// 日志数据 (严格降序 2026-10-16)
-const LOG_DATA = [
-  {
-    seq: 1,
-    time: '2026-10-16 16:30:00',
-    category: 'System',
-    service: 'kernel',
-    program: 'systemd',
-    level: 'ERROR',
-    tag: 'net_drop',
-    body: 'kernel: [198234.102] eth0: rx_dropped exceeded 1400/s threshold, softirq cpu#3 bottleneck',
-  },
-  {
-    seq: 2,
-    time: '2026-10-16 15:30:00',
-    category: 'Storage',
-    service: 'stor-daemon',
-    program: 'stor-cli',
-    level: 'CRITICAL',
-    tag: 'disk_full',
-    body: 'stor-daemon: /dev/sdb1 mount threshold reached 98.2%. Free capacity < 2.1GB.',
-  },
-  {
-    seq: 3,
-    time: '2026-10-16 14:15:00',
-    category: 'Application',
-    service: 'CRM-Core',
-    program: 'java',
-    level: 'WARN',
-    tag: 'gc_pause',
-    body: 'java[18902]: [GC (Allocation Failure) [PSYoungGen: 409600K->6210K] 820100K->412000K, 0.4210921 secs]',
-  },
-  {
-    seq: 4,
-    time: '2026-10-16 12:45:00',
-    category: 'Database',
-    service: 'MySQL-Cluster',
-    program: 'mysqld',
-    level: 'ERROR',
-    tag: 'conn_overflow',
-    body: 'mysqld[2210]: Aborted connection 14920 to db: "crm_db" user: "app_usr" (Got timeout reading communication packets)',
-  },
-  {
-    seq: 5,
-    time: '2026-10-16 10:20:00',
-    category: 'Hardware',
-    service: 'IPMI-Driver',
-    program: 'ipmitool',
-    level: 'WARN',
-    tag: 'bbu_degraded',
-    body: 'ipmitool: Sensor BBU_Battery_Status reported 0x04 (Learn Cycle In Progress, Capacity -26%)',
-  },
-];
-
-// 事件数据 (严格降序 2026-10-16)
-const EVENT_DATA = [
-  {
-    seq: 1,
-    time: '2026-10-16 16:30:00',
-    source: 'CRM',
-    type: '漏洞升级',
-    title: 'CRM核心服务安全补丁在线更新',
-    content: '发布单 #PATCH-20261016-09 已对 呼池-虚拟015 完成微服务安全补丁热加载。',
-  },
-  {
-    seq: 2,
-    time: '2026-10-16 13:30:00',
-    source: 'CMDB',
-    type: '服务重启',
-    title: '节点SWAP交换空间热清洗',
-    content: '运维自动化脚本自动触发了SWAP虚拟内存热回收与缓存刷盘动作。',
-  },
-  {
-    seq: 3,
-    time: '2026-10-16 11:00:00',
-    source: 'CloudPlatform',
-    type: '配置变更',
-    title: '呼池015带宽QoS策略调整',
-    content: '流量控制引擎将虚拟节点入口带宽限制提升至 10Gbps。',
-  },
-  {
-    seq: 4,
-    time: '2026-10-15 21:15:00',
-    source: 'Kubernetes',
-    type: '节点扩容',
-    title: 'CRM-Dispatch 弹性Pod扩容完成',
-    content: '检测到业务请求高峰，自动横向扩容 4 个 Worker Pod 节点。',
-  },
-];
-
 export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRootCause }) => {
   // Main Panel Tabs: '告警' | '性能指标' | '日志' | '事件'
-  const [mainTab, setMainTab] = useState<'告警' | '性能指标' | '日志' | '事件'>('告警');
+  const [mainTab, setMainTab] = useState<FaultReportMainTab>('告警');
 
   // Alarm Sub Tabs: 'AI故障预测' | 'AI异常检测' | '网管中心'
-  const [alarmSubTab, setAlarmSubTab] = useState<'AI故障预测' | 'AI异常检测' | '网管中心'>('AI故障预测');
+  const [alarmSubTab, setAlarmSubTab] = useState<FaultAlarmSubTab>('AI故障预测');
+  const [logLevel, setLogLevel] = useState('全部');
+  const [logKeyword, setLogKeyword] = useState('');
+  const [eventType, setEventType] = useState('全部');
+  const [eventKeyword, setEventKeyword] = useState('');
 
   // Notification Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -216,6 +64,14 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
   const totalPredictFaults = sumDailyPredictFaults(DAILY_PREDICTION_STATS);
   const totalDailyAlerts = sumDailyAlerts(DAILY_PREDICTION_STATS);
   const anomalyMetricCount = countDistinctAnomalyMetrics(AI_ANOMALY_ALERTS);
+  const perfSummary = useMemo(() => summarizeFaultPerf(PERFORMANCE_METRICS_DATA), []);
+  const logLevelOptions = useMemo(() => buildFaultFilterOptions(LOG_DATA, (r) => r.level), []);
+  const eventTypeOptions = useMemo(() => buildFaultFilterOptions(EVENT_DATA, (r) => r.type), []);
+  const filteredLogs = useMemo(() => filterFaultLogs(LOG_DATA, logLevel, logKeyword), [logLevel, logKeyword]);
+  const filteredEvents = useMemo(
+    () => filterFaultEvents(EVENT_DATA, eventType, eventKeyword),
+    [eventType, eventKeyword],
+  );
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
@@ -234,36 +90,22 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
       {/* Top Header Information Bar (Matches Screenshot 1 Header) */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">监控时间：</span>
-            <span className="text-sky-400 font-semibold">2026-10-09 16:36 - 2026-10-16 16:36</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">监控对象：</span>
-            <span className="text-sky-400 font-bold hover:underline cursor-pointer">虚拟机</span>
-            <span className="text-sky-300 font-bold hover:underline cursor-pointer">SN-46567</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">IP地址：</span>
-            <span className="text-cyan-400 font-bold hover:underline cursor-pointer">220.10.51.15</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">业务系统：</span>
-            <span className="text-sky-300 font-semibold">CRM</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">操作系统：</span>
-            <span className="text-slate-200">Linux 63.5.28</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">资源池：</span>
-            <span className="text-sky-300 font-medium">省级IT云|华北二|呼池|呼池-虚拟015</span>
-          </div>
+          {FAULT_REPORT_HEADER_FIELDS.map((field) => (
+            <div key={field.label} className="flex items-center gap-2">
+              <span className="text-slate-400">{field.label}：</span>
+              <span
+                className={
+                  field.tone === 'cyan'
+                    ? 'text-cyan-400 font-bold'
+                    : field.tone === 'sky'
+                      ? 'text-sky-300 font-semibold'
+                      : 'text-slate-200'
+                }
+              >
+                {field.value}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -350,172 +192,27 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
             </div>
           </div>
 
-          {/* Bottom 3 Summary Sub-Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-            {/* Sub-Card 1: 告警统计 */}
-            <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
-              <div className="font-bold text-white text-sm font-sans border-b border-slate-800 pb-2">告警统计</div>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">AI异常检测指标数</span>
-                  <span className="text-white font-bold font-mono">{anomalyMetricCount}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">AI异常检测告警总数</span>
-                  <span className="text-white font-bold font-mono">{AI_ANOMALY_ALERTS.length}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">AI故障预测告警总数</span>
-                  <span className="text-white font-bold font-mono">{AI_PREDICT_ALERTS.length}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">网管告警总数</span>
-                  <span className="text-white font-bold font-mono">{NMS_ALERTS.length}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Sub-Card 2: 历史预测 */}
-            <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
-              <div className="font-bold text-white text-sm font-sans border-b border-slate-800 pb-2">历史预测</div>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">已预测历史故障数</span>
-                  <span className="text-white font-bold font-mono">8</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">已预测历史故障告警数</span>
-                  <span className="text-white font-bold font-mono">8</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">平均超前预警时间</span>
-                  <span className="text-sky-300 font-bold font-mono">3.5h</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">最长超前预警时间</span>
-                  <span className="text-emerald-400 font-bold font-mono">5h</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">最短超前预警时间</span>
-                  <span className="text-amber-400 font-bold font-mono">1h</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Sub-Card 3: 最新预测 */}
-            <div className="bg-slate-900/80 p-4 rounded-xl border border-slate-800 space-y-3">
-              <div className="font-bold text-white text-sm font-sans border-b border-slate-800 pb-2">最新预测</div>
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">预测即将发生故障数</span>
-                  <span className="text-white font-bold font-mono">3</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">预测即将发生故障告警数</span>
-                  <span className="text-white font-bold font-mono">3</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-400 font-sans">预测最近发生故障时间</span>
-                  <span className="text-cyan-300 font-bold font-mono text-[11px]">2026-10-16 18:45:00</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <div>
-                    <span className="text-slate-400 font-sans block">预测最近发生故障概率</span>
-                    <span className="text-[10px] text-slate-500 font-sans block">(预测发生概率超80%时标红)</span>
-                  </div>
-                  <span className="text-2xl font-black text-rose-500 font-mono">88%</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <FaultReportSummaryCards
+            anomalyMetricCount={anomalyMetricCount}
+            anomalyAlertCount={AI_ANOMALY_ALERTS.length}
+            predictAlertCount={AI_PREDICT_ALERTS.length}
+            nmsAlertCount={NMS_ALERTS.length}
+            history={FAULT_HISTORY_PREDICTION}
+            latest={FAULT_LATEST_PREDICTION}
+          />
         </div>
 
-        {/* SECTION 2: 故障趋势图 (Matches Screenshot 2) */}
-        <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Zap className="w-4 h-4 text-emerald-400" />
-              <span>故障趋势图</span>
-            </h3>
-            <span className="text-[11px] text-slate-400 font-mono">近期时间粒度: 5min (2026-10-16 12:55:00 - 14:30:00)</span>
-          </div>
-
-          <div className="space-y-4 pt-2">
-            {/* Timeline Row 1: AI故障预测告警 */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-emerald-400 font-bold flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                  AI故障预测告警
-                </span>
-                <span className="text-slate-500 font-mono text-[11px]">气泡大小代表离群概率或风险等级</span>
-              </div>
-
-              <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 h-24 relative overflow-x-auto">
-                <div className="flex items-center justify-between min-w-[700px] h-full relative px-4">
-                  {/* Axis Line */}
-                  <div className="absolute left-4 right-4 top-1/2 h-[1px] bg-slate-700" />
-
-                  {BUBBLE_TIMELINE_PREDICT.map((item, idx) => (
-                    <div key={idx} className="relative z-10 flex flex-col items-center group cursor-pointer">
-                      <div
-                        style={{ width: `${item.size}px`, height: `${item.size}px` }}
-                        className="rounded-full bg-emerald-400/30 border border-emerald-400 shadow-lg shadow-emerald-500/20 group-hover:bg-emerald-400 group-hover:scale-125 transition-all"
-                      />
-                      <span className="text-[10px] text-slate-400 font-mono mt-1">{item.time}</span>
-
-                      {/* Tooltip on hover */}
-                      <div className="absolute bottom-full mb-2 hidden group-hover:flex flex-col bg-slate-950 border border-emerald-500 text-slate-200 text-[11px] p-2 rounded-lg whitespace-nowrap z-30 shadow-xl">
-                        <span className="font-bold text-emerald-400">{item.label}</span>
-                        <span>时间: 2026-10-16 {item.time}:00</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Timeline Row 2: AI异常检测和网管告警 */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-sky-400 font-bold flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
-                  AI异常检测和网管告警
-                </span>
-                <span className="text-slate-500 font-mono text-[11px]">窗口区间: 2026-10-16 12:55:00 ~ 14:30:00</span>
-              </div>
-
-              <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 h-24 relative overflow-x-auto">
-                <div className="flex items-center justify-between min-w-[700px] h-full relative px-4">
-                  {/* Axis Line */}
-                  <div className="absolute left-4 right-4 top-1/2 h-[1px] bg-slate-700" />
-
-                  {BUBBLE_TIMELINE_ANOMALY.map((item, idx) => (
-                    <div key={idx} className="relative z-10 flex flex-col items-center group cursor-pointer">
-                      <div
-                        style={{ width: `${item.size}px`, height: `${item.size}px` }}
-                        className="rounded-full bg-sky-400/30 border border-sky-400 shadow-lg shadow-sky-500/20 group-hover:bg-sky-400 group-hover:scale-125 transition-all"
-                      />
-                      <span className="text-[10px] text-slate-400 font-mono mt-1">{item.time}</span>
-
-                      {/* Tooltip on hover */}
-                      <div className="absolute bottom-full mb-2 hidden group-hover:flex flex-col bg-slate-950 border border-sky-500 text-slate-200 text-[11px] p-2 rounded-lg whitespace-nowrap z-30 shadow-xl">
-                        <span className="font-bold text-sky-400">{item.label}</span>
-                        <span>时间: 2026-10-16 {item.time}:00</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <FaultTrendTimeline
+          predict={BUBBLE_TIMELINE_PREDICT}
+          anomaly={BUBBLE_TIMELINE_ANOMALY}
+          date={FAULT_REPORT_DATE}
+        />
 
         {/* SECTION 3: Main Navigation Tabbed Panel (Matches Screenshots 3, 4, 5, 6) */}
         <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4">
           {/* Main Tabs Header: [ 告警 ] [ 性能指标 ] [ 日志 ] [ 事件 ] */}
           <div className="flex items-center gap-2 border-b border-slate-800 pb-3">
-            {(['告警', '性能指标', '日志', '事件'] as const).map((tab) => (
+            {FAULT_REPORT_MAIN_TABS.map((tab) => (
               <button
                 key={tab}
                 onClick={() => setMainTab(tab)}
@@ -525,7 +222,7 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
                     : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
                 }`}
               >
-                {tab}
+                {tab}{tab === '日志' ? `（${filteredLogs.length}/${LOG_DATA.length}）` : tab === '事件' ? `（${filteredEvents.length}/${EVENT_DATA.length}）` : ''}
               </button>
             ))}
           </div>
@@ -721,7 +418,7 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
               <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-mono bg-slate-900/80 p-3 rounded-xl border border-slate-800">
                 <div className="flex items-center gap-2">
                   <span className="text-slate-400">虚拟机：</span>
-                  <span className="text-cyan-400 font-bold">220.10.51.15</span>
+                  <span className="text-cyan-400 font-bold">{FAULT_REPORT_VM_IP}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 text-[11px]">
@@ -746,6 +443,16 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] font-mono text-slate-400 bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-800">
+                <span>采样点 <span className="text-white font-bold">{perfSummary.pointCount}</span>（{perfSummary.firstTime} ~ {perfSummary.lastTime}）</span>
+                <span>触发点 <span className="text-amber-400 font-bold">{perfSummary.triggerCount}</span></span>
+                <span>故障点 <span className="text-rose-400 font-bold">{perfSummary.faultPointCount}</span></span>
+                <span>CPU峰值 <span className="text-white font-bold">{perfSummary.cpuPeak}%</span></span>
+                <span>内存峰值 <span className="text-sky-400 font-bold">{perfSummary.memPeak}%</span></span>
+                <span>网络速率峰值 <span className="text-emerald-400 font-bold">{perfSummary.netPeak}%</span></span>
+                <span>I/O队列峰值 <span className="text-purple-400 font-bold">{perfSummary.ioPeak}%</span></span>
+              </div>
+
               <div className="h-80 w-full bg-slate-900/80 p-4 rounded-xl border border-slate-800">
                 <ResponsiveContainer width="100%" height="100%">
                   <ComposedChart data={PERFORMANCE_METRICS_DATA}>
@@ -759,7 +466,7 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
                           return (
                             <div className="bg-slate-950 border border-slate-700 p-3 rounded-xl shadow-2xl text-xs font-mono space-y-1">
                               <div className="text-slate-300 font-bold border-b border-slate-800 pb-1">
-                                2026-10-16 {label}:00
+                                {FAULT_REPORT_DATE} {label}:00
                               </div>
                               <div className="text-slate-200">CPU利用率: <span className="font-bold text-white">{data.cpu}%</span></div>
                               <div className="text-sky-400">内存利用率: <span className="font-bold">{data.mem}%</span></div>
@@ -792,6 +499,19 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
               TAB 3: 日志 (Matches Screenshot 5)
              ======================================================== */}
           {mainTab === '日志' && (
+            <div className="space-y-3">
+              <FaultLogEventFilterRow
+                selectLabel="重要级别"
+                options={logLevelOptions}
+                selected={logLevel}
+                onSelect={setLogLevel}
+                keyword={logKeyword}
+                onKeyword={setLogKeyword}
+                keywordPlaceholder="搜索服务 / 程序 / 标签 / 正文"
+                total={LOG_DATA.length}
+                filtered={filteredLogs.length}
+                onReset={() => { setLogLevel('全部'); setLogKeyword(''); }}
+              />
             <div className="overflow-x-auto border border-slate-800 rounded-xl bg-slate-900/80 text-xs">
               <table className="w-full text-left border-collapse font-mono">
                 <thead>
@@ -808,7 +528,7 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800 text-slate-300">
-                  {LOG_DATA.map((row) => (
+                  {filteredLogs.map((row) => (
                     <tr key={row.seq} className="hover:bg-slate-800/40">
                       <td className="py-3.5 px-3 text-slate-400">{row.seq}</td>
                       <td className="py-3.5 px-3 text-slate-200">{row.time}</td>
@@ -841,6 +561,10 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
                   ))}
                 </tbody>
               </table>
+              {filteredLogs.length === 0 && (
+                <div className="py-8 text-center text-slate-500">无符合当前筛选条件的日志，请调整级别或关键字后重试。</div>
+              )}
+            </div>
             </div>
           )}
 
@@ -848,6 +572,19 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
               TAB 4: 事件 (Matches Screenshot 6)
              ======================================================== */}
           {mainTab === '事件' && (
+            <div className="space-y-3">
+              <FaultLogEventFilterRow
+                selectLabel="事件类型"
+                options={eventTypeOptions}
+                selected={eventType}
+                onSelect={setEventType}
+                keyword={eventKeyword}
+                onKeyword={setEventKeyword}
+                keywordPlaceholder="搜索来源 / 标题 / 内容"
+                total={EVENT_DATA.length}
+                filtered={filteredEvents.length}
+                onReset={() => { setEventType('全部'); setEventKeyword(''); }}
+              />
             <div className="overflow-x-auto border border-slate-800 rounded-xl bg-slate-900/80 text-xs">
               <table className="w-full text-left border-collapse font-mono">
                 <thead>
@@ -862,7 +599,7 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800 text-slate-300">
-                  {EVENT_DATA.map((row) => (
+                  {filteredEvents.map((row) => (
                     <tr key={row.seq} className="hover:bg-slate-800/40">
                       <td className="py-3.5 px-3 text-slate-400">{row.seq}</td>
                       <td className="py-3.5 px-3 text-slate-200">{row.time}</td>
@@ -879,6 +616,10 @@ export const AIFaultReportView: React.FC<AIFaultReportViewProps> = ({ onOpenRoot
                   ))}
                 </tbody>
               </table>
+              {filteredEvents.length === 0 && (
+                <div className="py-8 text-center text-slate-500">无符合当前筛选条件的事件，请调整类型或关键字后重试。</div>
+              )}
+            </div>
             </div>
           )}
         </div>
