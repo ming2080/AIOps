@@ -1150,3 +1150,87 @@ export interface OverallPredSummary {
   /** 预测值超过上限的条数 */
   overUpperCount: number;
 }
+
+/** 模型看板：左侧总览 KPI 卡片配置 */
+export interface ModelBoardKpiCard {
+  label: string;
+  value: string;
+}
+
+/** 模型看板：总览分组行配置（数据类型 / 问题场景 / 训练历史共用） */
+export interface ModelBoardOverviewRow {
+  label: string;
+  /** 图标键，组件层映射到具体图标 */
+  icon: 'clock' | 'table' | 'file' | 'bell' | 'search' | 'activity' | 'trend' | 'none';
+  /** 计数来源：按数据类型、按模型类型（可多类合并）或按训练状态 */
+  countBy: 'dataType' | 'type' | 'trainStatus';
+  keys: string[];
+  valueClass?: string;
+  underline?: boolean;
+}
+
+/** 模型看板：页面默认值与文案配置 */
+export interface ModelBoardConfig {
+  title: string;
+  backLabel: string;
+  overviewTitle: string;
+  boardTitle: string;
+  statTimeLabel: string;
+  statTime: string;
+  targetLabel: string;
+  mgmtIpLabel: string;
+  bizIpLabel: string;
+  managedLabel: string;
+  defaultSn: string;
+  defaultMgmtIp: string;
+  defaultBizIp: string;
+  pageSize: number;
+  allTypeLabel: string;
+  allStatusLabel: string;
+  allConclusionLabel: string;
+  typeFilterLabel: string;
+  statusFilterLabel: string;
+  conclusionFilterLabel: string;
+  keywordLabel: string;
+  keywordPlaceholder: string;
+  emptyText: string;
+  detailNote: string;
+  kpiCards: ModelBoardKpiCard[];
+  dataTypeTitle: string;
+  dataTypeRows: ModelBoardOverviewRow[];
+  scenarioTitle: string;
+  scenarioRows: ModelBoardOverviewRow[];
+  trainTitle: string;
+  trainRows: ModelBoardOverviewRow[];
+}
+
+/** 模型看板：筛选条件（类型 / 训练状态 / AI 结论 / 名称关键字） */
+export interface ModelBoardFilter {
+  type: string;
+  trainStatus: string;
+  conclusion: string;
+  keyword: string;
+}
+
+/** 模型看板：带计数的筛选选项 */
+export interface ModelBoardFilterOption {
+  value: string;
+  count: number;
+}
+
+/** 模型看板汇总：全部由筛选后模型列表推导 */
+export interface ModelBoardSummary {
+  total: number;
+  /** 总告警数合计（忽略停用模型的占位符） */
+  totalAlerts: number;
+  /** AI Score 均值（无记录时为 null） */
+  avgAiScore: number | null;
+  abnormalCount: number;
+  disabledCount: number;
+  trainSuccessCount: number;
+  /** 训练成功率（百分比，无记录时为 null） */
+  trainSuccessRate: number | null;
+  topType: string | null;
+  topTypeCount: number;
+  latestAlertTime: string | null;
+}

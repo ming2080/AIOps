@@ -1,4 +1,12 @@
-import type { ModelBoardItem, ModelDataType, ModelTrainStatus } from '../types/aiops';
+import type {
+  ModelBoardConfig,
+  ModelBoardFilter,
+  ModelBoardFilterOption,
+  ModelBoardItem,
+  ModelBoardSummary,
+  ModelDataType,
+  ModelTrainStatus,
+} from '../types/aiops';
 
 // 模型看板：纳管模型列表（原内联于 ModelBoardView.tsx，现抽到数据层）
 // 左侧总览两组统计均由本列表推导，不再手写：
@@ -465,4 +473,134 @@ export function countModelsByTrainStatus(
   trainStatus: ModelTrainStatus,
 ): number {
   return models.filter((m) => m.trainStatus === trainStatus).length;
+}
+
+/** 模型看板：页面默认值、文案与总览分组配置（原内联于视图，现抽到数据层） */
+export const MODEL_BOARD_CONFIG: ModelBoardConfig = {
+  title: '模型看板',
+  backLabel: '返回上一页',
+  overviewTitle: '纳管模型总览',
+  boardTitle: '纳管模型看板',
+  statTimeLabel: '统计时间:',
+  statTime: '2026-11-08 19:16 - 2026-11-11 19:16',
+  targetLabel: '纳管对象:',
+  mgmtIpLabel: '管理IP地址:',
+  bizIpLabel: '业务IP地址:',
+  managedLabel: '已纳管模型',
+  defaultSn: 'SN-46567',
+  defaultMgmtIp: '220.10.51.15',
+  defaultBizIp: '220.10.51.80',
+  pageSize: 10,
+  allTypeLabel: '全部类型',
+  allStatusLabel: '全部状态',
+  allConclusionLabel: '全部结论',
+  typeFilterLabel: '模型问题类型:',
+  statusFilterLabel: '训练状态:',
+  conclusionFilterLabel: 'AI结论:',
+  keywordLabel: '模型名称:',
+  keywordPlaceholder: '输入名称关键字',
+  emptyText: '没有符合筛选条件的模型，请调整筛选条件后重试。',
+  detailNote: '📊 AI 推理算法已根据过去 30 天时序特征建立概率包络区，当前离群概率符合 99.2% 置信度分布。',
+  kpiCards: [
+    { label: '已检测告警数量', value: '13568' },
+    { label: '重大告警占比', value: '18%' },
+    { label: '高级告警占比', value: '18%' },
+  ],
+  dataTypeTitle: '数据类型',
+  dataTypeRows: [
+    { label: '时间序列', icon: 'clock', countBy: 'dataType', keys: ['时间序列'] },
+    { label: '表格数据', icon: 'table', countBy: 'dataType', keys: ['表格数据'] },
+    { label: '日志', icon: 'file', countBy: 'dataType', keys: ['日志'] },
+    { label: '告警', icon: 'bell', countBy: 'dataType', keys: ['告警'] },
+  ],
+  scenarioTitle: '问题场景',
+  scenarioRows: [
+    { label: '异常检测', icon: 'search', countBy: 'type', keys: ['单指标异常检测', '多指标异常检测'] },
+    { label: '动态阈值', icon: 'activity', countBy: 'type', keys: ['动态阈值'] },
+    { label: '回归/预测', icon: 'trend', countBy: 'type', keys: ['回归预测'] },
+  ],
+  trainTitle: '模型训练历史',
+  trainRows: [
+    { label: '训练成功', icon: 'none', countBy: 'trainStatus', keys: ['训练成功'], valueClass: 'text-emerald-400' },
+    { label: '训练失败', icon: 'none', countBy: 'trainStatus', keys: ['训练失败'], valueClass: 'text-rose-400', underline: true },
+    { label: '训练中', icon: 'none', countBy: 'trainStatus', keys: ['训练中'], valueClass: 'text-cyan-300', underline: true },
+    { label: '已禁用', icon: 'none', countBy: 'trainStatus', keys: ['已禁用'], valueClass: 'text-slate-200', underline: true },
+    { label: '待发布', icon: 'none', countBy: 'trainStatus', keys: ['待发布'], valueClass: 'text-slate-200', underline: true },
+  ],
+};
+
+/** 按总览行配置计数：数据类型 / 模型类型（多类合并）/ 训练状态 */
+export function countModelsByOverviewRow(
+  models: ReadonlyArray<ModelBoardItem>,
+  row: ModelBoardConfig['dataTypeRows'][number],
+): number {
+  return models.filter((m) => {
+    if (row.countBy === 'dataType') return row.keys.includes(m.dataType);
+    if (row.countBy === 'trainStatus') return row.keys.includes(m.trainStatus);
+    return row.keys.includes(m.type);
+  }).length;
+}
+
+function buildOptions(
+  models: ReadonlyArray<ModelBoardItem>,
+  pick: (m: ModelBoardItem) => string | undefined,
+): ModelBoardFilterOption[] {
+  const counts = new Map<string, number>();
+  models.forEach((m) => {
+    const value = pick(m);
+    if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+  });
+  return [...counts.entries()].map(([value, count]) => ({ value, count }));
+}
+
+/** 筛选选项由模型数据实际取值推导并带计数，不再写死 */
+export function buildModelBoardFilterOptions(models: ReadonlyArray<ModelBoardItem>) {
+  return {
+    types: buildOptions(models, (m) => m.type),
+    trainStatuses: buildOptions(models, (m) => m.trainStatus),
+    conclusions: buildOptions(models, (m) => m.aiConclusion),
+  };
+}
+
+/** 四条件真实过滤：问题类型 / 训练状态 / AI 结论 / 名称关键字 */
+export function filterModelBoardModels(
+  models: ReadonlyArray<ModelBoardItem>,
+  filter: ModelBoardFilter,
+): ModelBoardItem[] {
+  const keyword = filter.keyword.trim().toLowerCase();
+  return models.filter((m) => {
+    if (filter.type !== MODEL_BOARD_CONFIG.allTypeLabel && m.type !== filter.type) return false;
+    if (filter.trainStatus !== MODEL_BOARD_CONFIG.allStatusLabel && m.trainStatus !== filter.trainStatus) return false;
+    if (filter.conclusion !== MODEL_BOARD_CONFIG.allConclusionLabel && m.aiConclusion !== filter.conclusion) return false;
+    if (keyword && !m.name.toLowerCase().includes(keyword)) return false;
+    return true;
+  });
+}
+
+/** 筛选后汇总：告警合计、Score 均值、异常/停用/训练成功、最多类型、最新告警 */
+export function summarizeModelBoardModels(
+  models: ReadonlyArray<ModelBoardItem>,
+): ModelBoardSummary {
+  const totalAlerts = models.reduce((sum, m) => {
+    const n = Number.parseInt(m.totalAlerts.replace(/,/g, ''), 10);
+    return Number.isNaN(n) ? sum : sum + n;
+  }, 0);
+  const scores = models
+    .map((m) => Number.parseFloat(m.aiScore))
+    .filter((n) => !Number.isNaN(n));
+  const trainSuccessCount = countModelsByTrainStatus(models, '训练成功');
+  const typeOptions = buildOptions(models, (m) => m.type).sort((a, b) => b.count - a.count);
+  const alertTimes = models.map((m) => m.lastAlertTime).filter((t) => t !== '--').sort();
+  return {
+    total: models.length,
+    totalAlerts,
+    avgAiScore: scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null,
+    abnormalCount: models.filter((m) => m.aiConclusion === '异常').length,
+    disabledCount: models.filter((m) => m.isDisabled).length,
+    trainSuccessCount,
+    trainSuccessRate: models.length ? (trainSuccessCount / models.length) * 100 : null,
+    topType: typeOptions[0]?.value ?? null,
+    topTypeCount: typeOptions[0]?.count ?? 0,
+    latestAlertTime: alertTimes[alertTimes.length - 1] ?? null,
+  };
 }
