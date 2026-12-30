@@ -1,26 +1,18 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Search,
-  RotateCcw,
-  Calendar,
-  ChevronDown,
-  Layers,
-  Server,
-  Network,
-  ShieldAlert,
-  Radio,
-  HardDrive,
-  Box,
-  CheckCircle2,
-  Filter,
-} from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import {
   ALL_PERF_RECORDS,
   PERF_CATEGORIES,
+  PERF_PAGE_CONFIG,
   countPerfRecordsByCategory,
-  perfFilterOptions,
-  type PerfCategoryKey,
+  filterPerfRecords,
+  perfFilterOptionsWithCounts,
+  perfRecordsByCategory,
+  summarizePerfRecords,
 } from '../data/perfMetricPrediction';
+import type { PerfCategoryKey, PerfExactType, PerfFilterField } from '../types/aiops';
+import { PerfFilterOptionRow } from './PerfFilterOptionRow';
+import { PerfSummaryBar } from './PerfSummaryBar';
 
 interface PerfMetricPredictionViewProps {
   onNavigate: (subView: string) => void;
@@ -28,98 +20,52 @@ interface PerfMetricPredictionViewProps {
 
 export const PerfMetricPredictionView: React.FC<PerfMetricPredictionViewProps> = ({ onNavigate }) => {
   // 1. Left Sidebar Active Category
-  const [selectedCategory, setSelectedCategory] = useState<PerfCategoryKey>('cloud_host');
+  const [selectedCategory, setSelectedCategory] = useState<PerfCategoryKey>(
+    PERF_PAGE_CONFIG.defaultCategory,
+  );
 
   const [isIaaSExpanded, setIsIaaSExpanded] = useState(true);
 
-  // 2. Filter Bar States (Aligned with Screenshot)
-  const [regionCategory, setRegionCategory] = useState('全部');
-  const [regionCenter, setRegionCenter] = useState('全部');
-  const [resourcePool, setResourcePool] = useState('全部');
-  const [pod, setPod] = useState('全部');
-  const [vendor, setVendor] = useState('全部');
-  const [period, setPeriod] = useState('全部');
+  // 2. Filter Bar States：五维筛选按字段统一维护，切换分类时一并重置
+  const emptyDimensionFilters = (): Record<PerfFilterField, string> =>
+    Object.fromEntries(
+      PERF_PAGE_CONFIG.filterRows.map(({ field }) => [field, PERF_PAGE_CONFIG.allLabel]),
+    ) as Record<PerfFilterField, string>;
+  const [dimensionFilters, setDimensionFilters] =
+    useState<Record<PerfFilterField, string>>(emptyDimensionFilters);
+  const [period, setPeriod] = useState(PERF_PAGE_CONFIG.allLabel);
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
-  const [exactType, setExactType] = useState('全部');
+  const [exactType, setExactType] = useState<PerfExactType>('全部');
   const [exactQuery, setExactQuery] = useState('');
 
   // Toast Notification State
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3000);
+    setTimeout(() => setToastMsg(null), PERF_PAGE_CONFIG.toastDurationMs);
   };
 
-  // 3. Computed Filtered Records
-  const filteredRecords = useMemo(() => {
-    return ALL_PERF_RECORDS.filter((rec) => {
-      // Filter by Left Sidebar Category
-      if (rec.categoryKey !== selectedCategory) return false;
+  // 3. Computed Filtered Records：五维筛选与精确查询走数据模块共用过滤函数
+  const filteredRecords = useMemo(
+    () =>
+      filterPerfRecords(ALL_PERF_RECORDS, {
+        categoryKey: selectedCategory,
+        ...dimensionFilters,
+        exactType,
+        exactQuery,
+      }),
+    [selectedCategory, dimensionFilters, exactType, exactQuery],
+  );
 
-      // Filter by Region Category
-      if (regionCategory !== '全部' && rec.regionCategory !== regionCategory) return false;
-
-      // Filter by Region Center
-      if (regionCenter !== '全部' && rec.regionCenter !== regionCenter) return false;
-
-      // Filter by Resource Pool
-      if (resourcePool !== '全部' && rec.resourcePool !== resourcePool) return false;
-
-      // Filter by POD
-      if (pod !== '全部' && rec.pod !== pod) return false;
-
-      // Filter by Vendor
-      if (vendor !== '全部' && rec.vendor !== vendor) return false;
-
-      // Filter by Exact Query
-      if (exactQuery.trim() !== '') {
-        const q = exactQuery.trim().toLowerCase();
-        if (exactType === '按序列号') return rec.sn.toLowerCase().includes(q);
-        if (exactType === '按管理IP') return rec.mgmtIp.toLowerCase().includes(q);
-        if (exactType === '按设备名称') return rec.name.toLowerCase().includes(q);
-        if (exactType === '按业务系统') return rec.bizSystem.toLowerCase().includes(q);
-
-        // '全部' search across fields
-        return (
-          rec.sn.toLowerCase().includes(q) ||
-          rec.mgmtIp.toLowerCase().includes(q) ||
-          rec.name.toLowerCase().includes(q) ||
-          rec.bizSystem.toLowerCase().includes(q)
-        );
-      }
-
-      return true;
-    });
-  }, [
-    selectedCategory,
-    regionCategory,
-    regionCenter,
-    resourcePool,
-    pod,
-    vendor,
-    exactType,
-    exactQuery,
-  ]);
-
-  // 筛选选项由记录数据去重推导，新增记录自动出现对应选项，不再手写清单
-  const regionCategoryOptions = perfFilterOptions('regionCategory');
-  const regionCenterOptions = perfFilterOptions('regionCenter');
-  const resourcePoolOptions = perfFilterOptions('resourcePool');
-  const podOptions = perfFilterOptions('pod');
-  const vendorOptions = perfFilterOptions('vendor');
-  // 当前筛选结果的指标/模型合计由列表求和推导
-  const filteredMetricsTotal = filteredRecords.reduce((sum, rec) => sum + rec.monitoredMetricsCount, 0);
-  const filteredModelsTotal = filteredRecords.reduce((sum, rec) => sum + rec.enabledModelsCount, 0);
+  // 筛选选项只取当前分类内实际取值并带计数，切换分类后不再出现无记录的选项
+  const categoryRecords = perfRecordsByCategory(selectedCategory);
+  const summary = summarizePerfRecords(filteredRecords);
   const selectedCategoryLabel = PERF_CATEGORIES.find((c) => c.id === selectedCategory)?.label ?? '';
 
   const handleReset = () => {
-    setRegionCategory('全部');
-    setRegionCenter('全部');
-    setResourcePool('全部');
-    setPod('全部');
-    setVendor('全部');
-    setPeriod('全部');
+    setDimensionFilters(emptyDimensionFilters());
+    setPeriod(PERF_PAGE_CONFIG.allLabel);
     setStartTime('');
     setEndTime('');
     setExactType('全部');
@@ -156,7 +102,7 @@ export const PerfMetricPredictionView: React.FC<PerfMetricPredictionViewProps> =
               <span className={`text-[10px] transform transition-transform ${isIaaSExpanded ? 'rotate-180' : ''}`}>
                 ▼
               </span>
-              <span>IaaS平台异常发现</span>
+              <span>{PERF_PAGE_CONFIG.sidebarTitle}</span>
             </div>
           </div>
 
@@ -170,6 +116,8 @@ export const PerfMetricPredictionView: React.FC<PerfMetricPredictionViewProps> =
                     key={item.id}
                     onClick={() => {
                       setSelectedCategory(item.id);
+                      // 选项作用域随分类变化，旧维度取值在新分类下可能无记录，一并重置
+                      setDimensionFilters(emptyDimensionFilters());
                       showToast(`已切换至标签：【${item.label}】`);
                     }}
                     className={`w-full text-left px-3 py-2 rounded-xl transition-all text-xs font-medium ${
@@ -197,111 +145,24 @@ export const PerfMetricPredictionView: React.FC<PerfMetricPredictionViewProps> =
           <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
             <h2 className="text-base font-bold text-white flex items-center gap-2">
               <span className="text-sky-400 text-sm">▶</span>
-              <span>筛选对象指标模型</span>
+              <span>{PERF_PAGE_CONFIG.panelTitle}</span>
             </h2>
           </div>
 
           {/* Filter Card Container (Matches Screenshot Layout) */}
           <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-4 text-xs font-sans">
-            {/* Row 1: 区域分类 */}
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="w-24 text-slate-400 font-medium text-right shrink-0">区域分类：</span>
-              <div className="flex flex-wrap items-center gap-2">
-                {regionCategoryOptions.map((val) => (
-                  <button
-                    key={val}
-                    onClick={() => setRegionCategory(val)}
-                    className={`px-3 py-1 rounded-lg transition-colors ${
-                      regionCategory === val
-                        ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/50'
-                        : 'bg-slate-900/80 text-slate-400 hover:text-slate-200 border border-slate-800'
-                    }`}
-                  >
-                    {val}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Row 2: 区域中心 */}
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="w-24 text-slate-400 font-medium text-right shrink-0">区域中心：</span>
-              <div className="flex flex-wrap items-center gap-2">
-                {regionCenterOptions.map((val) => (
-                  <button
-                    key={val}
-                    onClick={() => setRegionCenter(val)}
-                    className={`px-3 py-1 rounded-lg transition-colors ${
-                      regionCenter === val
-                        ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/50'
-                        : 'bg-slate-900/80 text-slate-400 hover:text-slate-200 border border-slate-800'
-                    }`}
-                  >
-                    {val}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Row 3: 资源池 */}
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="w-24 text-slate-400 font-medium text-right shrink-0">资源池：</span>
-              <div className="flex flex-wrap items-center gap-2">
-                {resourcePoolOptions.map((val) => (
-                  <button
-                    key={val}
-                    onClick={() => setResourcePool(val)}
-                    className={`px-3 py-1 rounded-lg transition-colors ${
-                      resourcePool === val
-                        ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/50'
-                        : 'bg-slate-900/80 text-slate-400 hover:text-slate-200 border border-slate-800'
-                    }`}
-                  >
-                    {val}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Row 4: POD */}
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="w-24 text-slate-400 font-medium text-right shrink-0">POD：</span>
-              <div className="flex flex-wrap items-center gap-2">
-                {podOptions.map((val) => (
-                  <button
-                    key={val}
-                    onClick={() => setPod(val)}
-                    className={`px-3 py-1 rounded-lg transition-colors ${
-                      pod === val
-                        ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/50'
-                        : 'bg-slate-900/80 text-slate-400 hover:text-slate-200 border border-slate-800'
-                    }`}
-                  >
-                    {val}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Row 5: 设备厂家 */}
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="w-24 text-slate-400 font-medium text-right shrink-0">设备厂家：</span>
-              <div className="flex flex-wrap items-center gap-2">
-                {vendorOptions.map((val) => (
-                  <button
-                    key={val}
-                    onClick={() => setVendor(val)}
-                    className={`px-3 py-1 rounded-lg transition-colors ${
-                      vendor === val
-                        ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/50'
-                        : 'bg-slate-900/80 text-slate-400 hover:text-slate-200 border border-slate-800'
-                    }`}
-                  >
-                    {val}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* 五维筛选行：字段与标签由页面配置驱动，选项带当前分类内计数 */}
+            {PERF_PAGE_CONFIG.filterRows.map(({ field, label }) => (
+              <PerfFilterOptionRow
+                key={field}
+                label={label}
+                options={perfFilterOptionsWithCounts(field, categoryRecords)}
+                value={dimensionFilters[field]}
+                onChange={(value) =>
+                  setDimensionFilters((prev) => ({ ...prev, [field]: value }))
+                }
+              />
+            ))}
 
             {/* Row 6: 报告统计周期 */}
             <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-800/80">
@@ -312,18 +173,21 @@ export const PerfMetricPredictionView: React.FC<PerfMetricPredictionViewProps> =
                   onChange={(e) => setPeriod(e.target.value)}
                   className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-sky-500"
                 >
-                  <option value="全部">请选择统计周期</option>
-                  <option value="近24小时">近24小时</option>
-                  <option value="近3天">近3天</option>
-                  <option value="近7天">近7天</option>
-                  <option value="近30天">近30天</option>
+                  <option value={PERF_PAGE_CONFIG.allLabel}>
+                    {PERF_PAGE_CONFIG.periodPlaceholder}
+                  </option>
+                  {PERF_PAGE_CONFIG.periodOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
                 </select>
 
                 <input
                   type="text"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  placeholder="请输入起始时间"
+                  placeholder={PERF_PAGE_CONFIG.startTimePlaceholder}
                   className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 text-xs w-40 focus:outline-none focus:border-sky-500 font-mono"
                 />
                 <span className="text-slate-500">——</span>
@@ -331,11 +195,11 @@ export const PerfMetricPredictionView: React.FC<PerfMetricPredictionViewProps> =
                   type="text"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  placeholder="请输入结束时间"
+                  placeholder={PERF_PAGE_CONFIG.endTimePlaceholder}
                   className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 text-xs w-40 focus:outline-none focus:border-sky-500 font-mono"
                 />
 
-                <span className="text-slate-500 text-[11px] ml-2">(如不选择统计周期，默认查询近3天结果数据)</span>
+                <span className="text-slate-500 text-[11px] ml-2">{PERF_PAGE_CONFIG.periodHint}</span>
               </div>
             </div>
 
@@ -345,21 +209,22 @@ export const PerfMetricPredictionView: React.FC<PerfMetricPredictionViewProps> =
                 <span className="w-24 text-slate-400 font-medium text-right shrink-0">精确查询：</span>
                 <select
                   value={exactType}
-                  onChange={(e) => setExactType(e.target.value)}
+                  onChange={(e) => setExactType(e.target.value as PerfExactType)}
                   className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 text-xs focus:outline-none focus:border-sky-500"
                 >
-                  <option value="全部">请选择查询方式</option>
-                  <option value="按序列号">按序列号</option>
-                  <option value="按管理IP">按管理IP</option>
-                  <option value="按设备名称">按设备名称</option>
-                  <option value="按业务系统">按业务系统</option>
+                  <option value="全部">{PERF_PAGE_CONFIG.exactTypePlaceholder}</option>
+                  {PERF_PAGE_CONFIG.exactTypeOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
                 </select>
 
                 <input
                   type="text"
                   value={exactQuery}
                   onChange={(e) => setExactQuery(e.target.value)}
-                  placeholder="请输入查询内容"
+                  placeholder={PERF_PAGE_CONFIG.exactQueryPlaceholder}
                   className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 text-xs w-56 focus:outline-none focus:border-sky-500 font-mono"
                 />
               </div>
@@ -383,16 +248,11 @@ export const PerfMetricPredictionView: React.FC<PerfMetricPredictionViewProps> =
 
           {/* Table Container (Matches Screenshot Table Structure) */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs text-slate-400 font-mono px-1">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 font-mono px-1">
               <span>
-                当前标签：【
-                <span className="text-sky-400 font-bold">
-                  {selectedCategoryLabel}
-                </span>
-                】 匹配记录数：<strong className="text-white font-mono">{filteredRecords.length}</strong> 条 · 已监控指标合计{' '}
-                <strong className="text-cyan-300 font-mono">{filteredMetricsTotal}</strong> · 已启用模型合计{' '}
-                <strong className="text-emerald-400 font-mono">{filteredModelsTotal}</strong>
+                当前标签：【<span className="text-sky-400 font-bold">{selectedCategoryLabel}</span>】
               </span>
+              <PerfSummaryBar summary={summary} categoryTotal={categoryRecords.length} />
             </div>
 
             <div className="overflow-x-auto border border-slate-800 rounded-xl bg-slate-950 text-xs">
@@ -465,7 +325,7 @@ export const PerfMetricPredictionView: React.FC<PerfMetricPredictionViewProps> =
                   ) : (
                     <tr>
                       <td colSpan={16} className="py-8 text-center text-slate-500 font-sans">
-                        暂无匹配的对象指标模型记录，请重新调整筛选条件
+                        {PERF_PAGE_CONFIG.emptyText}
                       </td>
                     </tr>
                   )}

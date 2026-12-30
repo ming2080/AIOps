@@ -363,6 +363,71 @@ export interface PerfRecord {
   categoryKey: PerfCategoryKey;
 }
 
+/** 性能指标预测：五维筛选字段 */
+export type PerfFilterField =
+  | 'regionCategory'
+  | 'regionCenter'
+  | 'resourcePool'
+  | 'pod'
+  | 'vendor';
+
+/** 性能指标预测：精确查询方式（全部表示跨字段匹配） */
+export type PerfExactType = '全部' | '按序列号' | '按管理IP' | '按设备名称' | '按业务系统';
+
+/** 性能指标预测：筛选条件 */
+export interface PerfFilterCriteria {
+  categoryKey: PerfCategoryKey;
+  regionCategory: string;
+  regionCenter: string;
+  resourcePool: string;
+  pod: string;
+  vendor: string;
+  exactType: PerfExactType;
+  exactQuery: string;
+}
+
+/** 性能指标预测：带计数的筛选选项 */
+export interface PerfFilterOption {
+  value: string;
+  count: number;
+}
+
+/** 性能指标预测：页面配置（默认值、选项与文案集中维护） */
+export interface PerfPageConfig {
+  defaultCategory: PerfCategoryKey;
+  allLabel: string;
+  sidebarTitle: string;
+  panelTitle: string;
+  periodOptions: string[];
+  periodPlaceholder: string;
+  periodHint: string;
+  exactTypeOptions: PerfExactType[];
+  exactTypePlaceholder: string;
+  startTimePlaceholder: string;
+  endTimePlaceholder: string;
+  exactQueryPlaceholder: string;
+  emptyText: string;
+  toastDurationMs: number;
+  filterRows: { field: PerfFilterField; label: string }[];
+}
+
+/** 性能指标预测：筛选后汇总（全部由当前列表推导） */
+export interface PerfSummary {
+  total: number;
+  metricsTotal: number;
+  modelsTotal: number;
+  avgMetrics: number | null;
+  avgModels: number | null;
+  modelCoverage: number | null;
+  vendorCount: number;
+  podCount: number;
+  bizSystemCount: number;
+  topVendor: string | null;
+  topVendorCount: number;
+  maxMetricsName: string | null;
+  maxMetricsCount: number;
+}
+
 /** MLOps：模型版本管理 / 劣化模型监控共用模型记录 */
 export interface MlopsModelItem {
   modelId: string;

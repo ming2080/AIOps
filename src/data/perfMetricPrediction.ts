@@ -1,4 +1,12 @@
-import type { PerfCategoryKey, PerfRecord } from '../types/aiops';
+import type {
+  PerfCategoryKey,
+  PerfFilterCriteria,
+  PerfFilterField,
+  PerfFilterOption,
+  PerfPageConfig,
+  PerfRecord,
+  PerfSummary,
+} from '../types/aiops';
 
 export type { PerfCategoryKey, PerfRecord };
 
@@ -283,7 +291,107 @@ export const ALL_PERF_RECORDS: PerfRecord[] = [
 export const countPerfRecordsByCategory = (category: PerfCategoryKey): number =>
   ALL_PERF_RECORDS.filter((rec) => rec.categoryKey === category).length;
 
-/** 筛选选项：'全部' + 记录中该字段的去重值（按首次出现顺序），不再手写清单 */
+/** 性能指标预测页配置：默认值、统计周期/精确查询选项与文案集中维护 */
+export const PERF_PAGE_CONFIG: PerfPageConfig = {
+  defaultCategory: 'cloud_host',
+  allLabel: '全部',
+  sidebarTitle: 'IaaS平台异常发现',
+  panelTitle: '筛选对象指标模型',
+  periodOptions: ['近24小时', '近3天', '近7天', '近30天'],
+  periodPlaceholder: '请选择统计周期',
+  periodHint: '(如不选择统计周期，默认查询近3天结果数据)',
+  exactTypeOptions: ['按序列号', '按管理IP', '按设备名称', '按业务系统'],
+  exactTypePlaceholder: '请选择查询方式',
+  startTimePlaceholder: '请输入起始时间',
+  endTimePlaceholder: '请输入结束时间',
+  exactQueryPlaceholder: '请输入查询内容',
+  emptyText: '暂无匹配的对象指标模型记录，请重新调整筛选条件',
+  toastDurationMs: 3000,
+  filterRows: [
+    { field: 'regionCategory', label: '区域分类' },
+    { field: 'regionCenter', label: '区域中心' },
+    { field: 'resourcePool', label: '资源池' },
+    { field: 'pod', label: 'POD' },
+    { field: 'vendor', label: '设备厂家' },
+  ],
+};
+
+/** 某分类下的全部记录（筛选选项的作用域，切换分类后选项随之联动） */
+export const perfRecordsByCategory = (category: PerfCategoryKey): PerfRecord[] =>
+  ALL_PERF_RECORDS.filter((rec) => rec.categoryKey === category);
+
+/** 筛选选项：'全部' + 作用域记录中该字段的去重值（按首次出现顺序） */
 export const perfFilterOptions = (
-  field: 'regionCategory' | 'regionCenter' | 'resourcePool' | 'pod' | 'vendor',
-): string[] => ['全部', ...Array.from(new Set(ALL_PERF_RECORDS.map((rec) => rec[field])))];
+  field: PerfFilterField,
+  records: PerfRecord[] = ALL_PERF_RECORDS,
+): string[] => [
+  PERF_PAGE_CONFIG.allLabel,
+  ...Array.from(new Set(records.map((rec) => rec[field]))),
+];
+
+/** 带计数的筛选选项：计数只统计当前分类作用域内的记录 */
+export const perfFilterOptionsWithCounts = (
+  field: PerfFilterField,
+  records: PerfRecord[],
+): PerfFilterOption[] =>
+  perfFilterOptions(field, records).map((value) => ({
+    value,
+    count:
+      value === PERF_PAGE_CONFIG.allLabel
+        ? records.length
+        : records.filter((rec) => rec[field] === value).length,
+  }));
+
+/** 五维筛选 + 精确查询的共用过滤：精确查询按方式匹配单字段，全部则跨四字段 */
+export const filterPerfRecords = (
+  records: PerfRecord[],
+  criteria: PerfFilterCriteria,
+): PerfRecord[] => {
+  const q = criteria.exactQuery.trim().toLowerCase();
+  return records.filter((rec) => {
+    if (rec.categoryKey !== criteria.categoryKey) return false;
+    for (const { field } of PERF_PAGE_CONFIG.filterRows) {
+      if (criteria[field] !== PERF_PAGE_CONFIG.allLabel && rec[field] !== criteria[field]) {
+        return false;
+      }
+    }
+    if (!q) return true;
+    const exactFields: Record<string, string> = {
+      按序列号: rec.sn,
+      按管理IP: rec.mgmtIp,
+      按设备名称: rec.name,
+      按业务系统: rec.bizSystem,
+    };
+    const target = exactFields[criteria.exactType];
+    if (target !== undefined) return target.toLowerCase().includes(q);
+    return Object.values(exactFields).some((value) => value.toLowerCase().includes(q));
+  });
+};
+
+/** 筛选后汇总：合计、均值、模型覆盖率、去重数与最多厂家全部由传入列表推导 */
+export const summarizePerfRecords = (records: PerfRecord[]): PerfSummary => {
+  const metricsTotal = records.reduce((sum, rec) => sum + rec.monitoredMetricsCount, 0);
+  const modelsTotal = records.reduce((sum, rec) => sum + rec.enabledModelsCount, 0);
+  const vendorCounts = new Map<string, number>();
+  for (const rec of records) vendorCounts.set(rec.vendor, (vendorCounts.get(rec.vendor) ?? 0) + 1);
+  const topVendorEntry = [...vendorCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+  const maxMetricsRecord = records.reduce<PerfRecord | null>(
+    (best, rec) => (!best || rec.monitoredMetricsCount > best.monitoredMetricsCount ? rec : best),
+    null,
+  );
+  return {
+    total: records.length,
+    metricsTotal,
+    modelsTotal,
+    avgMetrics: records.length ? metricsTotal / records.length : null,
+    avgModels: records.length ? modelsTotal / records.length : null,
+    modelCoverage: metricsTotal ? (modelsTotal / metricsTotal) * 100 : null,
+    vendorCount: vendorCounts.size,
+    podCount: new Set(records.map((rec) => rec.pod)).size,
+    bizSystemCount: new Set(records.map((rec) => rec.bizSystem)).size,
+    topVendor: topVendorEntry?.[0] ?? null,
+    topVendorCount: topVendorEntry?.[1] ?? 0,
+    maxMetricsName: maxMetricsRecord?.name ?? null,
+    maxMetricsCount: maxMetricsRecord?.monitoredMetricsCount ?? 0,
+  };
+};
