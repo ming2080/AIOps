@@ -3,13 +3,18 @@ import { AIFaultReportView } from './AIFaultReportView';
 import { PerfMetricPredictionView } from './PerfMetricPredictionView';
 import { SingleMetricPredReportView } from './SingleMetricPredReportView';
 import { OverallMetricPredReportView } from './OverallMetricPredReportView';
-import type { FaultPredItem } from '../types/aiops';
+import type { FaultPredFilterKey, FaultPredItem } from '../types/aiops';
+import { FaultPredFilterRow } from './FaultPredFilterRow';
+import { FaultPredSummaryBar } from './FaultPredSummaryBar';
 import {
   FAULT_PRED_FILTER_DEFAULTS,
+  FAULT_PRED_FILTER_FIELDS,
+  FAULT_PRED_PAGE_CONFIG,
   FAULT_PRED_TARGET_CATEGORIES,
   SMART_PRED_SUB_NAVS,
-  faultPredOptions,
+  faultPredOptionsWithCount,
   filterFaultPredList,
+  summarizeFaultPred,
 } from '../data/smartPrediction';
 import {
   TrendingUp,
@@ -99,14 +104,18 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
   const [pod, setPod] = useState(FAULT_PRED_FILTER_DEFAULTS.pod);
   const [vendor, setVendor] = useState(FAULT_PRED_FILTER_DEFAULTS.vendor);
   const [bizSystem, setBizSystem] = useState(FAULT_PRED_FILTER_DEFAULTS.bizSystem);
+  const [status, setStatus] = useState(FAULT_PRED_FILTER_DEFAULTS.status);
+  const [alarmLevel, setAlarmLevel] = useState(FAULT_PRED_FILTER_DEFAULTS.alarmLevel);
   const [exactQuery, setExactQuery] = useState(FAULT_PRED_FILTER_DEFAULTS.exactQuery);
-  const [targetCategory, setTargetCategory] = useState<'业务' | '服务' | '设备'>('设备');
+  const [targetCategory, setTargetCategory] = useState<'业务' | '服务' | '设备'>(
+    FAULT_PRED_PAGE_CONFIG.defaultTargetCategory,
+  );
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [jumpPage, setJumpPage] = useState<string>('');
-  const pageSize = 10;
+  const pageSize = FAULT_PRED_PAGE_CONFIG.pageSize;
 
   // 选中的预测对象 IDs
-  const [selectedIds, setSelectedIds] = useState<string[]>(['sn-190001']);
+  const [selectedIds, setSelectedIds] = useState<string[]>([...FAULT_PRED_PAGE_CONFIG.defaultSelectedIds]);
 
   const subNavs = SMART_PRED_SUB_NAVS;
 
@@ -745,7 +754,7 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
     },
   ]);
 
-  // 筛选与分页计算 (故障预测)：下拉选项由列表实际取值推导，列表按六项下拉与精确查询真实过滤
+  // 筛选与分页计算 (故障预测)：八项下拉选项由列表实际取值推导并带计数，列表按八项下拉与精确查询真实过滤
   const filteredPredList = filterFaultPredList(predList, {
     regionCategory,
     regionCenter,
@@ -753,16 +762,40 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
     pod,
     vendor,
     bizSystem,
+    status,
+    alarmLevel,
     exactQuery,
   });
-  const filterFields = [
-    { label: '区域分类', value: regionCategory, options: faultPredOptions(predList, 'regionCategory'), onChange: setRegionCategory },
-    { label: '区域中心', value: regionCenter, options: faultPredOptions(predList, 'regionCenter'), onChange: setRegionCenter },
-    { label: '资源池', value: resourcePool, options: faultPredOptions(predList, 'resourcePool'), onChange: setResourcePool },
-    { label: 'POD', value: pod, options: faultPredOptions(predList, 'pod'), onChange: setPod },
-    { label: '设备厂家', value: vendor, options: faultPredOptions(predList, 'vendor'), onChange: setVendor },
-    { label: '业务系统', value: bizSystem, options: faultPredOptions(predList, 'bizSystem'), onChange: setBizSystem },
-  ];
+  const filterValues: Record<FaultPredFilterKey, string> = {
+    regionCategory,
+    regionCenter,
+    resourcePool,
+    pod,
+    vendor,
+    bizSystem,
+    status,
+    alarmLevel,
+  };
+  const filterSetters: Record<FaultPredFilterKey, (value: string) => void> = {
+    regionCategory: setRegionCategory,
+    regionCenter: setRegionCenter,
+    resourcePool: setResourcePool,
+    pod: setPod,
+    vendor: setVendor,
+    bizSystem: setBizSystem,
+    status: setStatus,
+    alarmLevel: setAlarmLevel,
+  };
+  const filterFields = FAULT_PRED_FILTER_FIELDS.map((field) => ({
+    label: field.label,
+    value: filterValues[field.key],
+    options: faultPredOptionsWithCount(predList, field.key),
+    onChange: (value: string) => {
+      filterSetters[field.key](value);
+      setCurrentPage(1);
+    },
+  }));
+  const summary = summarizeFaultPred(filteredPredList, selectedIds);
   const resetFaultPredFilters = () => {
     setRegionCategory(FAULT_PRED_FILTER_DEFAULTS.regionCategory);
     setRegionCenter(FAULT_PRED_FILTER_DEFAULTS.regionCenter);
@@ -770,6 +803,8 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
     setPod(FAULT_PRED_FILTER_DEFAULTS.pod);
     setVendor(FAULT_PRED_FILTER_DEFAULTS.vendor);
     setBizSystem(FAULT_PRED_FILTER_DEFAULTS.bizSystem);
+    setStatus(FAULT_PRED_FILTER_DEFAULTS.status);
+    setAlarmLevel(FAULT_PRED_FILTER_DEFAULTS.alarmLevel);
     setExactQuery(FAULT_PRED_FILTER_DEFAULTS.exactQuery);
     setCurrentPage(1);
   };
@@ -849,23 +884,10 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-3 pt-2 border-t border-slate-800/80 text-[11px]">
-              {filterFields.map((field) => (
-                <div key={field.label}>
-                  <span className="text-slate-500 block">{field.label}：</span>
-                  <select
-                    value={field.value}
-                    onChange={(e) => { field.onChange(e.target.value); setCurrentPage(1); }}
-                    className="mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-200 focus:outline-none focus:border-sky-500"
-                  >
-                    {field.options.map((option) => (
-                      <option key={option} value={option}>{option}</option>
-                    ))}
-                  </select>
-                </div>
-              ))}
-            </div>
+            <FaultPredFilterRow fields={filterFields} />
           </div>
+
+          <FaultPredSummaryBar summary={summary} />
 
           {/* 列表头部操作: 预测对象列表 | 本页全选 | 批量停用 | 批量启用 | 已选择 X 项 | 清空 */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3 text-xs">
@@ -941,7 +963,7 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
               <tbody className="divide-y divide-slate-800 text-slate-300">
                 {paginatedList.length === 0 && (
                   <tr>
-                    <td colSpan={18} className="py-8 px-3 text-center font-sans text-slate-500">无符合筛选条件的预测对象</td>
+                    <td colSpan={18} className="py-8 px-3 text-center font-sans text-slate-500">{FAULT_PRED_PAGE_CONFIG.emptyText}</td>
                   </tr>
                 )}
                 {paginatedList.map((row) => (
@@ -968,7 +990,13 @@ export const SmartPredictionView: React.FC<SmartPredictionProps> = ({
                     <td className="py-3 px-3 text-slate-400">{row.alarmTime}</td>
                     <td className="py-3 px-3 font-sans">
                       <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                        row.alarmLevel === '重大' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'
+                        row.alarmLevel === '重大'
+                          ? 'bg-rose-500/20 text-rose-300'
+                          : row.alarmLevel === '高'
+                            ? 'bg-amber-500/20 text-amber-300'
+                            : row.alarmLevel === '中'
+                              ? 'bg-sky-500/20 text-sky-300'
+                              : 'bg-slate-800 text-slate-400'
                       }`}>
                         {row.alarmLevel}
                       </span>

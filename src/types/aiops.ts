@@ -539,7 +539,43 @@ export interface FaultPredFilters {
   pod: string;
   vendor: string;
   bizSystem: string;
+  status: string;
+  alarmLevel: string;
   exactQuery: string;
+}
+
+/** 智能预测-故障预测：下拉筛选字段键 */
+export type FaultPredFilterKey = keyof Omit<FaultPredFilters, 'exactQuery'>;
+
+/** 智能预测-故障预测：带计数的下拉选项 */
+export interface FaultPredOption {
+  value: string;
+  count: number;
+}
+
+/** 智能预测-故障预测：页面配置 */
+export interface FaultPredPageConfig {
+  defaultTargetCategory: '业务' | '服务' | '设备';
+  pageSize: number;
+  defaultSelectedIds: string[];
+  emptyText: string;
+}
+
+/** 智能预测-故障预测：筛选后汇总（全部由筛选后列表推导） */
+export interface FaultPredSummary {
+  total: number;
+  monitoring: number;
+  stopped: number;
+  monitoringRate: string;
+  majorOrHigh: number;
+  levelDistribution: string;
+  distinctPods: number;
+  distinctVendors: number;
+  distinctBizSystems: number;
+  topVendor: string;
+  selectedInFiltered: number;
+  earliestAlarmTime: string;
+  latestAlarmTime: string;
 }
 
 /** 数据管理-数据探索：探索任务 */
